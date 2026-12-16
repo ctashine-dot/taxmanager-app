@@ -357,6 +357,39 @@ body.dark-mode .overlay { background: rgba(0,0,0,.65); }
   .filter-bar { gap: 6px; }
   .modal { max-width: 95vw !important; width: 95vw !important; }
 }
+/* ── 신고리스트 상호 칸: 상호를 먼저 다 보여주고, 소득률·증감률 배지는 자리가 없으면 아랫줄로 내린다 */
+#page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
+@media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
+#page-julgae .j-nm{flex:0 0 auto!important;max-width:100%}
+#page-julgae .j-namebox>span+.j-nm{max-width:calc(100% - 16px)}
+
+/* ── 휴대폰·태블릿용 촘촘한 화면 (마우스로 쓰는 넓은 PC 화면은 그대로) */
+@media (max-width:1024px), (pointer:coarse) and (max-width:1366px){
+  #header{height:46px;padding:0 8px}
+  #logo{font-size:14px;gap:6px}
+  #logo-icon{width:26px;height:26px;font-size:12px;border-radius:7px}
+  #header-btns{gap:4px}
+  .hbtn{padding:5px 8px;font-size:11px;border-radius:7px}
+  #user-name{display:none!important}
+  #tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:5px 6px;gap:2px}
+  #tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;padding:5px 10px;font-size:12px;white-space:nowrap}
+  #main{padding:8px 6px}
+  .card{padding:12px;border-radius:12px;margin-bottom:10px}
+  .stat-grid{gap:8px;margin-bottom:10px}
+  .stat-card{padding:10px 12px;border-radius:12px}
+  .stat-value{font-size:20px}
+  .filter-bar{padding:8px;gap:5px;margin-bottom:8px;border-radius:10px}
+  .btn-sm{height:28px;padding:0 9px;font-size:11.5px}
+  .tbl-wrap{border-radius:10px}
+  th{padding:6px 8px}
+  td{padding:6px 8px}
+  /* 신고 및 결재 */
+  #page-julgae>div:first-child{margin-bottom:8px!important}
+  #page-julgae h2{font-size:16px!important}
+  #page-julgae .tbl-wrap th{padding:3px 4px}
+  #page-julgae .tbl-wrap td{padding:3px 5px}
+}
 /* 가로(landscape): 8개 셀 한 줄 (각 12.5%) */
 @media (max-width: 900px) and (orientation: landscape) {
   .client-table-wrap table tbody td[data-label] {
@@ -7760,8 +7793,8 @@ function renderJulgae() {
         <td class="j-sname" onclick="${item.isGroupHeader?'':c._julgaeAdhoc?'':(`openClientNotes(${c.id})`)}" style="cursor:${c._julgaeAdhoc?'default':'pointer'};left:${_nameLeft}px;background:${rowBg}"${_memoTitle?` title="${_memoTitle}"`:''} >${item.isGroupHeader
           ?(()=>{const _j=!!item.joint;const _ty=item.groupType||'same';const _pc=_j?'#00897b':_ty==='same'?'#8e24aa':'#5c6bc0';const _tt=_j?'공동사업자':_ty==='same'?'동일인':'관계사';const _exp=!!item.expanded;return`<div class="td-name" style="display:flex;align-items:center;gap:4px;min-width:0"><button onclick="event.stopPropagation();toggleJulgaeGroup('${item.groupKey}')" title="${_exp?'그룹 접기':'그룹 펼치기'}" style="flex-shrink:0;width:19px;height:19px;border-radius:5px;border:1.5px solid ${_pc};background:#fff;color:${_pc};font-size:13px;font-weight:800;cursor:pointer;line-height:1;padding:0">${_exp?'−':'+'}</button><span onclick="event.stopPropagation();openClientNotes(${c.id})" style="display:inline-flex;align-items:center;gap:5px;background:#fff;color:${_pc};border:1.5px solid ${_pc};border-radius:8px;padding:3px 10px;font-size:${julgaeName(c.name).length>9?'10px':'12px'};font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;cursor:pointer" title="${_tt} 그룹 · 클릭=메모/이력">${esc(julgaeName(c.name))}${item.groupClients.length>1?` 외${item.groupClients.length-1}`:''}</span>${_noteIcon}</div>`;})()
           :item.isGroupChild
-            ?`<div style="display:flex;align-items:center;gap:4px;padding-left:18px;min-width:0"><span style="color:#ccc;font-size:11px;flex-shrink:0">└</span><div class="td-name" style="font-size:${julgaeName(c.name).length>12?'10px':julgaeName(c.name).length>8?'11px':'12px'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(julgaeName(c.name))}</div>${_revBadge}${julgaeRatioBadge(period, c.id, v)}${_noteIcon}${_reportIcon}</div>`
-            :`<div class="td-name" style="display:flex;align-items:center;gap:3px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:${julgaeName(c.name).length>12?'10px':julgaeName(c.name).length>8?'11px':'12px'}">${esc(julgaeName(c.name))}</span>${_closedBadge}${_ssDupBadge}${julgaeRatioBadge(period, c.id, v)}${_nameGrpBadge}${c._julgaeAdhoc?`<span style="background:#ff8f00;color:#fff;font-size:9px;border-radius:3px;padding:1px 4px;white-space:nowrap;flex-shrink:0">미등록</span>`:_revBadge}${c._julgaeAdhoc?`<button onclick="event.stopPropagation();deleteJulgaeAdhocEntry('${pKey2}',${c.id})" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:12px;padding:0 2px;flex-shrink:0" title="리스트에서 제거">✕</button>`:_noteIcon}${_reportIcon}</div>`
+            ?`<div class="j-namebox" style="display:flex;align-items:center;gap:4px;padding-left:18px;min-width:0"><span style="color:#ccc;font-size:11px;flex-shrink:0">└</span><div class="td-name j-nm" style="font-size:${julgaeName(c.name).length>12?'10px':julgaeName(c.name).length>8?'11px':'12px'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(julgaeName(c.name))}</div>${_revBadge}${julgaeRatioBadge(period, c.id, v)}${_noteIcon}${_reportIcon}</div>`
+            :`<div class="td-name j-namebox" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="j-nm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:${julgaeName(c.name).length>12?'10px':julgaeName(c.name).length>8?'11px':'12px'}">${esc(julgaeName(c.name))}</span>${_closedBadge}${_ssDupBadge}${julgaeRatioBadge(period, c.id, v)}${_nameGrpBadge}${c._julgaeAdhoc?`<span style="background:#ff8f00;color:#fff;font-size:9px;border-radius:3px;padding:1px 4px;white-space:nowrap;flex-shrink:0">미등록</span>`:_revBadge}${c._julgaeAdhoc?`<button onclick="event.stopPropagation();deleteJulgaeAdhocEntry('${pKey2}',${c.id})" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:12px;padding:0 2px;flex-shrink:0" title="리스트에서 제거">✕</button>`:_noteIcon}${_reportIcon}</div>`
         }</td>
         <td style="font-size:12px;color:#444;${hc['j_rep']?'display:none':''}">${esc(c.rep)||'-'}</td>
         <td style="color:#555;font-size:12px;${hc['j_manager']?'display:none':''}">${getManagers(c).length?esc(getManagers(c).join(', ')):'<span style="color:#ff7043;font-size:11px">⚠ 미지정</span>'}</td>
