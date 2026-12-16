@@ -7884,7 +7884,8 @@ function renderJulgae() {
       // 행 배경: 공동=teal / 동일인=보라 / 관계사=인디고
       const _rowTintH = item.joint ? '#e0f2f1' : (item.groupType==='same') ? '#f3e5f5' : '#e8eaf6';
       const _rowTintC = item.joint ? '#f3faf9' : (item.groupType==='same') ? '#fdf8fe' : '#f5f6fc';
-      const rowBg = item.isGroupHeader?_rowTintH:item.isGroupChild?_rowTintC:v.s?'#e8f5e9':v.a?'#f1f8e9':'#fff';
+      // 표 배경은 모두 흰색 (수금·결재 완료는 결재·수금 칸의 초록 체크로 보임)
+      const rowBg = '#fff';
       const _safeKey = pKey2.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
       const _noteIcon = v.note
         ? `<span onclick="event.stopPropagation();openJulgaeNote('${_safeKey}',${c.id})" style="cursor:pointer;font-size:12px;margin-left:4px;flex-shrink:0" title="${esc(v.note)}">📝</span>`
