@@ -420,6 +420,25 @@ body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-
 #page-julgae .julgae-num-input[data-jni$="_fee"]:not([style*="#e65100"]),#page-julgae .julgae-num-input[data-jni$="_feeSeongsi"]:not([style*="#e65100"]),#page-julgae .julgae-num-input[data-jni*="_fee2"]:not([style*="#e65100"]){color:#222!important;font-weight:400!important}
 #page-julgae .julgae-num-input[data-jni*="_fee"][data-prefill]{color:#999!important}
 #page-julgae div[onclick^="applyBosuFee"],#page-julgae div[onclick^="jmfApplyRec"]{color:#222!important;background:transparent!important;border-radius:0!important;padding:0 4px!important}
+/* 기장료(월정)도 검은 글자, 0원은 회색 그대로 */
+#page-julgae [id^="jmf-"]:not([style*="#ccc"]){color:#222!important;font-weight:400!important}
+/* 합계는 다른 숫자와 같은 보통 크기·굵기 */
+#page-julgae td[data-jsum]{font-weight:400!important}
+#page-julgae tbody td[style^="text-align:right;padding:4px 8px;font-size:12px;font-weight:700"]:not([style*="#e53935"]){font-weight:400!important;color:#222!important}
+#page-julgae tbody td[style^="text-align:right;padding:4px 8px;font-size:12px;font-weight:700"][style*="#e53935"]{font-weight:400!important}
+#page-julgae tr[style*="font-weight:800"]{font-weight:400!important}
+#page-julgae tr[style*="font-weight:800"] td{font-weight:400!important;color:#222!important}
+#page-julgae td[style*="color:#7b1fa2;font-weight:700"]{color:#222!important;font-weight:400!important}
+.pf-steps .pf-tot b{font-size:12px;font-weight:400;color:#333}
+/* ── 거래처 목록 수수료: 오른쪽 정렬, 검은 보통 글자 */
+#page-clients .client-table-wrap tr.client-row>td[data-label="수수료"]{text-align:right;color:#222;font-weight:400!important}
+#page-clients .client-table-wrap thead th>div>button[title="컬럼 숨기기"]{padding:0 2px!important;margin-left:1px!important;font-size:9px!important}
+@media (max-width:768px){
+  /* 휴대폰: 머리글을 줄여 수수료 칸이 덜 밀려나게 */
+  #page-clients .client-table-wrap thead th{font-size:11px;padding:3px 2px!important}
+  #page-clients .client-table-wrap thead th button{padding:1px 2px!important;font-size:11px!important}
+  #page-clients .client-table-wrap thead th:nth-child(2){width:auto!important}
+}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
