@@ -437,8 +437,11 @@ body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-
   /* 휴대폰: 머리글을 줄여 수수료 칸이 덜 밀려나게 */
   #page-clients .client-table-wrap thead th{font-size:11px;padding:3px 2px!important}
   #page-clients .client-table-wrap thead th button{padding:1px 2px!important;font-size:11px!important}
-  #page-clients .client-table-wrap thead th:nth-child(2){width:auto!important}
 }
+/* 머리글 검색칸은 내용 길이에 맞게: 대표자는 이름 3~4글자 폭, 상호는 적당한 폭 */
+#page-clients .client-table-wrap thead th input#crs-inline,#page-julgae thead th input#jrs-inline{width:4.6em!important;min-width:0;padding:3px 4px!important}
+#page-clients .client-table-wrap thead th:nth-child(2){width:auto!important}
+#page-clients .client-table-wrap thead th input#cns-inline{width:8em!important;min-width:0}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
