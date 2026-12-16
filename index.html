@@ -436,6 +436,9 @@ body.dark-mode .julgae-num-input:focus{background:#1e2333}
 #page-julgae thead th[style*="width:70px"]{width:50px!important}
 #page-julgae tbody td{padding-left:4px!important;padding-right:4px!important}
 #page-julgae tbody td:has(>.julgae-num-input){padding:0!important}
+/* 성실신고·억근접·외부감사 표시: 글자 부분만 색 배지, 열 폭을 키우지 않음 */
+#page-julgae .j-auxb{text-align:right;margin:0 4px 3px;line-height:1.2;white-space:nowrap;width:0;min-width:100%}
+#page-julgae .j-auxb>span{display:inline-block;border-radius:3px;padding:1px 4px}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
@@ -7209,13 +7212,13 @@ function renderJulgae() {
     const disp = _eff !== 0 ? _eff.toLocaleString() : (_julgaeReviewed(pKey2, cid) ? '0' : '');
     const w = Math.max(3, disp.length); // 칸 폭: 들어간 글자 수(ch)에 맞춤
     const _defStyle = _useDef ? 'color:#9575cd;' : ''; // 직전값 기본표시(연보라)
-    return `<input type="text" inputmode="numeric" class="julgae-num-input" data-jni="${pKey2}_${cid}_${field}" value="${disp}" placeholder=""${_useDef?' data-prefill="1"':''}
+    return `<input type="text" inputmode="numeric" class="julgae-num-input" size="${w}" data-jni="${pKey2}_${cid}_${field}" value="${disp}" placeholder=""${_useDef?' data-prefill="1"':''}
       onfocus="this.value=this.value.replace(/,/g,'');this.select();this._selAll=true;"
       onmouseup="if(this._selAll){event.preventDefault();this._selAll=false;}"
       onblur="this._selAll=false;const raw=this.value.replace(/,/g,'');const n=Number(raw);if(raw!==''&&!isNaN(n)){const d=n?n.toLocaleString():'';this.value=d;}else{this.value='';}if(this.dataset.prefill&&raw!==''){this.style.color='';this.removeAttribute('data-prefill');updateJulgaeNum('${pKey2}',${cid},'${field}',raw);}"
       onkeydown="if(event.key==='Enter'){event.preventDefault();const all=[...document.querySelectorAll('.julgae-num-input')];const i=all.indexOf(this);if(i>=0&&i<all.length-1){const nx=all[i+1];this.blur();nx.focus();nx.select();nx._selAll=true;}}"
       onchange="this.removeAttribute('data-prefill');updateJulgaeNum('${pKey2}',${cid},'${field}',this.value.replace(/,/g,''))"
-      oninput="this.style.minWidth='calc('+Math.max(3,this.value.length+1)+'ch + 10px)'"
+      oninput="const n=Math.max(3,this.value.length+1);this.size=n;this.style.minWidth='calc('+n+'ch + 10px)'"
       style="min-width:calc(${w}ch + 10px);${extraStyle}${_defStyle}">`;
   };
 
@@ -7915,12 +7918,12 @@ function renderJulgae() {
       const _si = c.taxType!=='법인' && _effRev>0 ? seongsiLimit(c.bizType) : null;
       const revAuxBadge = _si ? (
         _effRev >= _si.lim
-          ? `<div style="font-size:9px;font-weight:700;color:#c62828;background:#ffebee;border-radius:3px;padding:1px 4px;margin-top:2px;text-align:right" title="성실신고 확인대상 (${_si.label} ${(_si.lim/1e8).toFixed(1)}억 이상)${_isJoint?` — 공동사업자 합산 ${(_grpRev/1e8).toFixed(2)}억`:''}">⚠성실신고${_isJoint?' 👥':''}</div>`
+          ? `<div class="j-auxb"><span style="font-size:9px;font-weight:700;color:#c62828;background:#ffebee;border-radius:3px;padding:1px 4px;" title="성실신고 확인대상 (${_si.label} ${(_si.lim/1e8).toFixed(1)}억 이상)${_isJoint?` — 공동사업자 합산 ${(_grpRev/1e8).toFixed(2)}억`:''}">⚠성실신고${_isJoint?' 👥':''}</span></div>`
           : _effRev >= _si.lim*0.85
-          ? `<div style="font-size:9px;color:#e65100;background:#fff3e0;border-radius:3px;padding:1px 4px;margin-top:2px;text-align:right" title="성실신고 기준 근접 (${_si.label} ${(_si.lim/1e8).toFixed(1)}억${_isJoint?`, 공동합산 ${(_grpRev/1e8).toFixed(2)}억`:', 현재 '+(_effRev/1e8).toFixed(2)+'억'})">📈${(_si.lim/1e8).toFixed(1)}억근접${_isJoint?' 👥':''}</div>`
+          ? `<div class="j-auxb"><span style="font-size:9px;color:#e65100;background:#fff3e0;border-radius:3px;padding:1px 4px;" title="성실신고 기준 근접 (${_si.label} ${(_si.lim/1e8).toFixed(1)}억${_isJoint?`, 공동합산 ${(_grpRev/1e8).toFixed(2)}억`:', 현재 '+(_effRev/1e8).toFixed(2)+'억'})">📈${(_si.lim/1e8).toFixed(1)}억근접${_isJoint?' 👥':''}</span></div>`
           : ''
       ) : (isCorpType(c.taxType) && _chkRev>=10000000000
-        ? `<div style="font-size:9px;color:#1565c0;background:#e3f2fd;border-radius:3px;padding:1px 4px;margin-top:2px;text-align:right" title="외부감사 검토필요 (매출 100억↑ — 자산·부채·인원 추가확인)">🔍외부감사</div>`
+        ? `<div class="j-auxb"><span style="font-size:9px;color:#1565c0;background:#e3f2fd;border-radius:3px;padding:1px 4px;" title="외부감사 검토필요 (매출 100억↑ — 자산·부채·인원 추가확인)">🔍외부감사</span></div>`
         : '');
       const _lastMemo = (G.clientNotes?.[c.id]||[]).slice(-1)[0]?.text||c.memo||'';
       const _memoTitle = _lastMemo ? esc(_lastMemo.slice(0,120)) : '';
