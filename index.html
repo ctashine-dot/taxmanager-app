@@ -357,11 +357,12 @@ body.dark-mode .overlay { background: rgba(0,0,0,.65); }
   .filter-bar { gap: 6px; }
   .modal { max-width: 95vw !important; width: 95vw !important; }
 }
-/* ── 신고리스트 상호 칸: 상호를 먼저 다 보여주고, 소득률·증감률 배지는 자리가 없으면 아랫줄로 내린다 */
+/* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
-#page-julgae .j-nm{flex:0 0 auto!important;max-width:100%}
-#page-julgae .j-namebox>span+.j-nm{max-width:calc(100% - 16px)}
+/*   상호는 윗줄 한 줄을 다 쓰고, 소득률·증감률 등 표시는 늘 아랫줄에 놓는다 */
+#page-julgae .j-namebox>.j-nm{flex:0 0 100%!important;max-width:100%}
+#page-julgae .j-namebox>span+.j-nm{flex-basis:calc(100% - 16px)!important;max-width:calc(100% - 16px)}
 
 /* ── 휴대폰·태블릿용 촘촘한 화면 (마우스로 쓰는 넓은 PC 화면은 그대로) */
 @media (max-width:1024px), (pointer:coarse) and (max-width:1366px){
