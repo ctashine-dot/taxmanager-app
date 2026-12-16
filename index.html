@@ -357,6 +357,67 @@ body.dark-mode .overlay { background: rgba(0,0,0,.65); }
   .filter-bar { gap: 6px; }
   .modal { max-width: 95vw !important; width: 95vw !important; }
 }
+/* ══ 플랫폼세무사회식 기본 모양: 파란 머리줄, 흰 탭줄, 얇은 테두리, 칸 나뉜 촘촘한 표 ══ */
+body{background:#f4f5f7}
+#header{background:#2d6bcf;box-shadow:none}
+#logo-icon{background:rgba(255,255,255,.18)}
+.hbtn{background:rgba(255,255,255,.16);color:#fff}
+.hbtn.blue{background:#fff;color:#2d6bcf}
+#tabs{background:#fff;border-bottom:1px solid #dfe3e8;padding:0 12px;gap:2px}
+.tab{color:#4a5160;border-radius:0;padding:11px 14px;box-shadow:inset 0 -2px 0 transparent}
+.tab:hover{color:#2d6bcf}
+.tab.active{background:transparent;color:#2d6bcf;box-shadow:inset 0 -2px 0 #2d6bcf}
+.card,.stat-card{border-radius:8px;box-shadow:none;border:1px solid #e3e6eb}
+.filter-bar{border-radius:8px;box-shadow:none;border:1px solid #e3e6eb}
+.btn-primary{background:#2d6bcf;border-radius:6px}
+.tbl-wrap{border-radius:6px;box-shadow:none;border:1px solid #d5d9e0}
+thead tr{background:#f4f5f7;border-bottom:1px solid #d5d9e0}
+th{padding:8px 10px;font-weight:600;color:#333;text-align:center;border-right:1px solid #e3e6eb}
+th:last-child{border-right:none}
+tbody tr{border-bottom:1px solid #e9ecf0}
+tbody tr:nth-child(even){background:#fff}
+tbody tr:hover{background:#f2f7ff}
+td{padding:7px 10px;border-right:1px solid #eef0f3}
+td:last-child{border-right:none}
+body.dark-mode #tabs{background:#1a1a2e;border-color:#2a2a40}
+body.dark-mode .tab{color:#aaa}
+body.dark-mode .card,body.dark-mode .stat-card,body.dark-mode .filter-bar,body.dark-mode .tbl-wrap,body.dark-mode .pf-panel{border-color:#2a2a40}
+/* 조회 조건 상자 (거래처 목록·신고리스트 위) */
+.pf-panel{background:#fff;border:1px solid #e3e6eb;border-radius:8px;margin-bottom:10px}
+.pf-row{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:12px 14px;background:#fafbfc;border-bottom:1px solid #eceef1;border-radius:8px 8px 0 0}
+.pf-f{display:flex;flex-direction:column;gap:4px;min-width:118px}
+.pf-f>label{font-size:11.5px;color:#2d6bcf;font-weight:600}
+.pf-f select,.pf-kw{height:34px;border:1px solid #d5d9e0;border-radius:6px;padding:0 10px;font-size:13px;background:#fff;font-family:inherit;color:#222}
+.pf-kwrap{flex:1 1 220px;min-width:180px}
+.pf-kw{width:100%;padding-left:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center}
+.pf-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pf-btn{height:34px;padding:0 14px;border-radius:6px;border:1px solid #d5d9e0;background:#fff;color:#333;font-weight:600;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.pf-btn.blue{background:#3d8af7;border-color:#3d8af7;color:#fff}
+.pf-btn.green{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.pf-btn.violet{background:#f4efff;border-color:#d9cdf5;color:#6a3ab2}
+.pf-btn.on{background:#e8f0fe;border-color:#3d8af7;color:#1f5fd1}
+.pf-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;flex-wrap:wrap}
+.pf-cnt{font-size:12.5px;color:#444;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pf-cnt b{color:#2d6bcf;font-weight:700}
+.pf-cnt label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.pf-steps{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 14px;border-top:1px solid #eceef1;font-size:12px;color:#555}
+.pf-steps span{white-space:nowrap}
+.pf-steps i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.pf-steps .pf-tot{margin-left:auto;color:#333}
+.pf-steps .pf-tot b{font-size:15px;color:#2d6bcf;margin:0 2px}
+.pf-title{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.pf-title h2{font-size:19px;font-weight:800;margin:0}
+.pf-tag{font-size:11px;background:#eef0f3;color:#555;border-radius:4px;padding:2px 7px;font-weight:600}
+@media (max-width:768px){
+  .pf-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+  .pf-f{min-width:0}
+  .pf-f select{width:100%}
+  .pf-kwrap{grid-column:1/-1}
+  .pf-row>.pf-btns{grid-column:1/-1}
+  .pf-row>.pf-btns .pf-btn{flex:1;justify-content:center}
+  .pf-bar,.pf-steps{padding:8px 10px}
+  .client-table-wrap table tbody tr:not(.expand-row){border-radius:8px;box-shadow:none;border:1px solid #dfe3e8}
+}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
@@ -3145,6 +3206,73 @@ function clientFeeDisplayGroup(members) {
   return `<span style="font-size:9px;color:#6a1b9a;font-weight:700">▦ 그룹합계 ${members.length}곳</span><br>${parts.join('<br>')}`;
 }
 
+// ── 플랫폼세무사회식 조회 상자 공용 조각
+function _pfSel(label, curArr, opts, onchangeJs) {
+  const cur = (curArr||[]);
+  const multi = cur.length > 1;
+  const one = cur.length === 1 ? cur[0] : '전체';
+  const o = opts.map(v => `<option value="${esc(v)}"${(!multi && one===v)?' selected':''}>${esc(v)}</option>`).join('')
+    + (multi ? `<option selected disabled>여러 개 (${cur.length})</option>` : '');
+  return `<div class="pf-f"><label>${esc(label)}</label><select onchange="${onchangeJs}">${o}</select></div>`;
+}
+function _pfClientsBar(totalCount) {
+  const set = f => `G.${f}=this.value==='전체'?[]:[this.value];G.clientPage=0;renderClients()`;
+  const reset = "G.searchText='';G.clientRepSearch='';G.filterManagers=[];G.filterTaxTypes=[];G.filterVatTypes=[];G.filterFeeStatuses=[];G.filterDealTypes=[];G.filterCMS=[];G.filterRoutes=[];G.filterTags=[];G.filterRisk='';G.filterGrade='';G.showFavorites=false;G.clientPage=0;renderClients()";
+  const go = "G.searchText=(document.getElementById('pf-ckw')||{}).value||'';G.clientPage=0;renderClients()";
+  return `<div class="pf-panel">
+    <div class="pf-row">
+      ${_pfSel('수임유형', G.filterDealTypes, DEAL_TYPES, set('filterDealTypes'))}
+      ${_pfSel('개인/법인', G.filterTaxTypes, TAX_TYPES, set('filterTaxTypes'))}
+      ${_pfSel('과세유형', G.filterVatTypes, VAT_TYPES, set('filterVatTypes'))}
+      ${_pfSel('담당직원', G.filterManagers, [...MANAGERS, '(없음)'], set('filterManagers'))}
+      <div class="pf-f pf-kwrap"><label>키워드</label><input id="pf-ckw" class="pf-kw" placeholder="업체명 / 대표자" value="${esc(G.searchText||'')}" onkeydown="if(event.key==='Enter'){${go}}"></div>
+      <div class="pf-btns">
+        <button class="pf-btn" onclick="${reset}">초기화</button>
+        <button class="pf-btn blue" onclick="${go}">검색</button>
+        <button class="pf-btn violet${G.clientsToolsOpen?' on':''}" onclick="G.clientsToolsOpen=!G.clientsToolsOpen;renderClients()">상세검색 ${G.clientsToolsOpen?'▴':'▾'}</button>
+      </div>
+    </div>
+    <div class="pf-bar">
+      <div class="pf-cnt">조회 <b>${totalCount}</b>건
+        <label><input type="checkbox" ${G.showTerminated?'checked':''} onchange="G.showTerminated=this.checked;G.clientPage=0;renderClients()"> 해지·폐업 함께 보기</label></div>
+      <div class="pf-btns"><button class="pf-btn green" onclick="openForm(null)">+ 거래처 추가</button></div>
+    </div>
+  </div>`;
+}
+function _pfJulgaeBar(o) {
+  const {periods, idx, pKey, managerSet, total, consul, book, done, collect, ddBadge} = o;
+  const pctOf = n => total ? Math.round(n/total*100) : 0;
+  const go = "G.julgaeSearch=(document.getElementById('pf-jkw')||{}).value||'';G.julgaePage=0;renderJulgae()";
+  const pOpts = periods.map((p,i)=>`<option value="${i}"${i===idx?' selected':''}>${esc(p.label||'')}</option>`).join('');
+  const simple = (label, field, opts) => `<div class="pf-f"><label>${label}</label><select onchange="G.${field}=this.value;G.julgaePage=0;renderJulgae()">${opts.map(v=>`<option${(G[field]||'전체')===v?' selected':''}>${v}</option>`).join('')}</select></div>`;
+  const step = (label, n, color) => `<span><i style="background:${color}"></i>${label} ${n} (${pctOf(n)}%)</span>`;
+  return `<div class="pf-panel">
+    <div class="pf-row">
+      <div class="pf-f" style="min-width:180px"><label>신고리스트</label><select onchange="switchJulgaePeriod(Number(this.value))">${pOpts}</select></div>
+      ${_pfSel('담당직원', G.julgaeManagers, managerSet, "G.julgaeManagers=this.value==='전체'?[]:[this.value];G.julgaePage=0;renderJulgae()")}
+      ${simple('결재', 'julgaeDoneFilter', ['전체','완료','미완료'])}
+      ${simple('수금', 'julgaeFeeFilter', ['전체','수금','미수금','청구0'])}
+      <div class="pf-f pf-kwrap"><label>키워드</label><input id="pf-jkw" class="pf-kw" placeholder="업체명 / 대표자" value="${esc(G.julgaeSearch||'')}" onkeydown="if(event.key==='Enter'){${go}}"></div>
+      <div class="pf-btns">
+        <button class="pf-btn blue" onclick="${go}">검색</button>
+        <button class="pf-btn violet${G.julgaeToolsOpen?' on':''}" onclick="G.julgaeToolsOpen=!G.julgaeToolsOpen;renderJulgae()">상세검색 ${G.julgaeToolsOpen?'▴':'▾'}</button>
+      </div>
+    </div>
+    <div class="pf-bar">
+      <div class="pf-btns">
+        <button class="pf-btn${G.julgaeProgressOpen?' on':''}" onclick="G.julgaeProgressOpen=!G.julgaeProgressOpen;renderJulgae()">진행현황 ${G.julgaeProgressOpen?'▴':'▾'}</button>
+        <button class="pf-btn blue" onclick="openJulgaeAddClientModal('${pKey}')">+ 업체 추가</button>
+        <button class="pf-btn green" onclick="exportJulgaeToExcel()">엑셀 다운로드</button>
+      </div>
+      <div class="pf-cnt">${ddBadge||''}</div>
+    </div>
+    <div class="pf-steps">
+      ${step('상담', consul, '#1565c0')}${step('기장', book, '#43a047')}${step('결재', done, '#9c27b0')}${step('수금', collect, '#e65100')}
+      <span class="pf-tot">대상 업체 <b>${total}</b>곳</span>
+    </div>
+  </div>`;
+}
+
 function renderClients() {
   // 수정·메모·그룹편집 등으로 재렌더되어도 스크롤 위치 유지(페이지 이동 시엔 _noScrollKeep로 맨 위로)
   const _sy = (G.currentTab==='clients' && !window._noScrollKeep) ? window.scrollY : 0;
@@ -3169,10 +3297,8 @@ function renderClients() {
 
   document.getElementById('page-clients').innerHTML = `
   <div style="margin-bottom:10px">
-    <h2 style="font-size:20px;font-weight:800;margin:0 0 8px">거래처 목록</h2>
-    <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap">
-      <button class="btn-sm" onclick="G.clientsToolsOpen=!G.clientsToolsOpen;renderClients()" style="background:#e8f0fe;color:#1565c0;border:1.5px solid #90caf9;font-weight:700">${G.clientsToolsOpen?'▾ 도구':'▸ 도구'}</button>
-    </div>
+    <div class="pf-title"><h2>거래처 목록</h2><span class="pf-tag">수임업체</span></div>
+    ${_pfClientsBar(totalCount)}
     ${G.clientsToolsOpen?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
       ${hiddenChips}
       <button class="btn-sm" style="background:${G.clientsSearchOpen?'#cdeef2':'#eafafc'};color:#00838f;border:1.5px solid #7fd6e0;font-weight:700" onclick="G.clientsSearchOpen=!G.clientsSearchOpen;renderClients()">${G.clientsSearchOpen?'▾ 검색':'🔍 검색'}</button>
@@ -3228,7 +3354,7 @@ function renderClients() {
   </div>`:''}
 
   <div style="display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;margin-bottom:8px">
-    <div style="font-size:12px;color:#888;white-space:nowrap;margin-left:4px">총 ${totalCount}개 (${G.clientPage+1}/${totalPages})</div>
+    <div style="font-size:12px;color:#888;white-space:nowrap;margin-left:4px">${G.clientPage+1} / ${totalPages}쪽</div>
     ${sectionToggleBtn('clients-list')}
   </div>
 
@@ -7234,9 +7360,7 @@ function renderJulgae() {
   const _numLeft = G.julgaeBulkMode ? 32 : 0;
   const _nameLeft = G.julgaeBulkMode ? 60 : 28;
   document.getElementById('page-julgae').innerHTML = `
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px">
-    <h2 style="font-size:20px;font-weight:800">신고 및 결재</h2>
-  </div>
+  <div class="pf-title"><h2>신고 및 결재</h2>${period?`<span class="pf-tag">${esc(period.label||'')}</span>`:''}</div>
 
   ${periods.length === 0 ? `<div class="card" style="text-align:center;padding:40px;color:#aaa">
     신고리스트가 없습니다. <b>+ 신고리스트 추가</b> 버튼을 눌러 시작하세요.</div>` : `
@@ -7338,6 +7462,8 @@ function renderJulgae() {
   })()}
 
   ${period ? `
+  ${_pfJulgaeBar({periods, idx, pKey: pKey2, managerSet, total, consul: consulCount, book: bookCount, done: doneCount, collect: collectCount,
+     ddBadge: (()=>{ const d=julgaeDDay(period); return d?`<span style="font-size:11px;background:${d.color};color:#fff;border-radius:4px;padding:2px 8px">${d.label}</span>`:''; })()})}
   ${(()=>{
     // 신고리스트에 올라가 있는데 폐업·해지로 표시된 업체 안내.
     //  폐업·해지일이 귀속기간 이후이거나 귀속기간 중이면 그 해 영업분 신고 대상이 맞으므로 정상 —
