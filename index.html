@@ -268,87 +268,8 @@ body.dark-mode .overlay { background: rgba(0,0,0,.65); }
   }
   #main { padding: 12px 8px; }
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
-  /* 테이블 → 블록 레이아웃으로 전환 (expand-row 위치 버그 해결) */
-  .client-table-wrap table { display: block; width: 100%; }
-  .client-table-wrap table tbody { display: block; }
-  .client-table-wrap table thead { display: none; }
+  /* 거래처 목록은 좁은 화면에서도 카드가 아니라 가로 표(옆으로 넘기기, 상호 열 고정) */
   .client-mobile-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; padding: 8px 10px; background: #f8f9ff; border-radius: 10px; border: 1px solid #e8eaf6; }
-
-
-  /* 카드 행: flex-wrap 그리드 */
-  .client-table-wrap table tbody tr:not(.expand-row) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    position: relative;
-    margin-bottom: 10px;
-    border-radius: 12px;
-    border: 1px solid #e8eaf6;
-    background: #fff;
-    box-shadow: 0 1px 4px rgba(0,0,0,.07);
-  }
-
-  /* 상호 셀 — 전체 너비, 위 배치 */
-  .client-table-wrap table tbody td:has(.td-name) {
-    flex: 0 0 100%;
-    display: block;
-    padding: 10px 12px 8px 12px;
-    border-bottom: 1px solid #eeeff6;
-    box-sizing: border-box;
-  }
-
-  /* 체크박스 셀 (일괄편집 모드) */
-  .client-table-wrap table tbody td:has(input[type="checkbox"]) {
-    flex: 0 0 100%;
-    display: flex;
-    align-items: center;
-    padding: 8px 12px;
-    border-bottom: 1px solid #f0f0f0;
-    box-sizing: border-box;
-  }
-
-  /* 데이터 셀 — 4열 그리드, 라벨 위·값 아래, 테두리 없음 */
-  .client-table-wrap table tbody td[data-label] {
-    flex: 0 0 25%;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 6px 10px;
-    border: none;
-    min-width: 0;
-  }
-  .client-table-wrap table tbody td[data-label]:before {
-    content: attr(data-label);
-    font-size: 10px;
-    color: #aaa;
-    margin-bottom: 3px;
-    display: block;
-    white-space: nowrap;
-    font-weight: 400;
-  }
-  /* 클릭 시 아래로 펼쳐지는 확장 패널 */
-  .client-table-wrap table tbody tr.expand-row {
-    display: block;
-    margin-bottom: 10px;
-    border: 1px solid #c5cae9;
-    border-top: none;
-    border-radius: 0 0 12px 12px;
-    background: #f0f4ff;
-    overflow: hidden;
-  }
-  .client-table-wrap table tbody tr.expand-row td {
-    display: block;
-    padding: 0;
-    background: #f0f4ff;
-    box-sizing: border-box;
-  }
-  /* 확장된 카드: 하단 모서리 직각으로 */
-  .client-table-wrap table tbody tr.client-row.expanded {
-    margin-bottom: 0 !important;
-    border-radius: 12px 12px 0 0 !important;
-  }
-
   .tbl-wrap { overflow-x: auto; }
   #header { padding: 0 10px; }
   #header-btns .hbtn:not(.always-show) { display: none; }
@@ -416,7 +337,6 @@ body.dark-mode .card,body.dark-mode .stat-card,body.dark-mode .filter-bar,body.d
   .pf-row>.pf-btns{grid-column:1/-1}
   .pf-row>.pf-btns .pf-btn{flex:1;justify-content:center}
   .pf-bar,.pf-steps{padding:8px 10px}
-  .client-table-wrap table tbody tr:not(.expand-row){border-radius:8px;box-shadow:none;border:1px solid #dfe3e8}
 }
 /* 신고리스트 숫자 입력칸: 엑셀처럼 박스 없이 표 칸 자체가 입력칸 (누르면 그 칸에 파란 테두리) */
 #page-julgae td:has(>.julgae-num-input){padding:0!important;vertical-align:middle}
@@ -450,12 +370,22 @@ body.dark-mode .julgae-num-input:focus{background:#1e2333}
 #page-clients .client-table-wrap .inline-edit{border:0;border-radius:0;background:transparent;padding:3px 2px;box-shadow:none}
 #page-clients .client-table-wrap .inline-edit:hover{background:#f5f9ff}
 #page-clients .client-table-wrap .inline-edit:focus{background:#fff;box-shadow:inset 0 0 0 2px #2d6bcf}
-@media (min-width:769px){
-  #page-clients .client-table-wrap table{width:max-content;min-width:0}
-  #page-clients .client-table-wrap tbody tr.client-row>td{padding:5px 6px;white-space:nowrap}
-  /* 펼친 상세는 표 폭 안에서 줄바꿈 (펼칠 때 표가 넓어지지 않게) */
-  #page-clients .client-table-wrap tr.expand-row>td>*{width:0;min-width:100%;box-sizing:border-box}
+#page-clients .client-table-wrap{overflow-x:auto}
+#page-clients .client-table-wrap table{width:max-content;min-width:0}
+#page-clients .client-table-wrap tbody tr.client-row>td{padding:5px 6px;white-space:nowrap;vertical-align:middle}
+/* 상호 열은 왼쪽에 고정 */
+#page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-name),#page-clients .client-table-wrap thead tr>th:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:inset -1px 0 0 #e3e6eb}
+#page-clients .client-table-wrap thead tr>th:first-child{background:#f4f5f7;z-index:3}
+#page-clients .client-table-wrap tbody tr.client-row.expanded>td:has(>.td-name){background:#e8f0fe}
+/* 펼친 상세는 화면 폭 안에서 줄바꿈 (펼칠 때 표가 넓어지지 않게) */
+#page-clients .client-table-wrap tr.expand-row>td>*{width:0;min-width:min(100%,calc(100vw - 40px));box-sizing:border-box;position:sticky;left:0}
+@media (max-width:768px){
+  #page-clients .client-table-wrap tbody tr.client-row>td{padding:4px 5px;font-size:12px}
+  /* 상호 칸은 좁게, 버튼은 다음 줄로 */
+  #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-name){white-space:normal;min-width:120px;max-width:150px}
+  #page-clients .client-table-wrap .td-name{font-size:12.5px}
 }
+body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-name){background:#1e1e30}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
