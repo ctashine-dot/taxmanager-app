@@ -405,6 +405,30 @@ body.dark-mode .julgae-num-input:focus{background:#1e2333}
 #page-clients .client-table-wrap tr.client-row>td[data-label="대표자"] .inline-edit,#page-clients .client-table-wrap tr.client-row>td[data-label="수임유형"] .inline-edit,#page-clients .client-table-wrap tr.client-row>td[data-label="인격"] .inline-edit,#page-clients .client-table-wrap tr.client-row>td[data-label="과세유형"] .inline-edit,#page-clients .client-table-wrap tr.client-row>td[data-label="담당자"] .inline-edit,#page-clients .client-table-wrap tr.client-row>td[data-label="상태"] .inline-edit,#page-clients .client-table-wrap tr.client-row>td[data-label="CMS"] .inline-edit,#page-clients .client-table-wrap tr.client-row>td[data-label="등급"] .inline-edit{text-align:center;text-align-last:center}
 /* 배지 상자(배경·테두리) 없이 글자색만 */
 #page-clients .client-table-wrap tr.client-row>td[data-label="대표자"] .badge,#page-clients .client-table-wrap tr.client-row>td[data-label="대표자"] >span,#page-clients .client-table-wrap tr.client-row>td[data-label="수임유형"] .badge,#page-clients .client-table-wrap tr.client-row>td[data-label="수임유형"] >span,#page-clients .client-table-wrap tr.client-row>td[data-label="인격"] .badge,#page-clients .client-table-wrap tr.client-row>td[data-label="인격"] >span,#page-clients .client-table-wrap tr.client-row>td[data-label="과세유형"] .badge,#page-clients .client-table-wrap tr.client-row>td[data-label="과세유형"] >span,#page-clients .client-table-wrap tr.client-row>td[data-label="담당자"] .badge,#page-clients .client-table-wrap tr.client-row>td[data-label="담당자"] >span,#page-clients .client-table-wrap tr.client-row>td[data-label="상태"] .badge,#page-clients .client-table-wrap tr.client-row>td[data-label="상태"] >span,#page-clients .client-table-wrap tr.client-row>td[data-label="CMS"] .badge,#page-clients .client-table-wrap tr.client-row>td[data-label="CMS"] >span,#page-clients .client-table-wrap tr.client-row>td[data-label="등급"] .badge,#page-clients .client-table-wrap tr.client-row>td[data-label="등급"] >span{background:transparent!important;border:0!important;padding:0 2px!important;border-radius:0!important;box-shadow:none!important}
+/* ── 거래처 상세(펼친 화면): 항목명 | 값 칸이 이어지는 엑셀식 양식 표, 상자·알약 없이 글자색만 */
+#page-clients .expand-inner{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0;padding:0;background:#fff;border-top:1px solid #c9ced6;border-left:1px solid #e3e6eb;align-items:stretch}
+#page-clients .expand-inner>div{display:grid;grid-template-columns:84px minmax(0,1fr);border-right:1px solid #e3e6eb;border-bottom:1px solid #e3e6eb;min-width:0;max-width:none!important;margin:0!important}
+#page-clients .expand-inner>div[style*="flex-basis:100%"]{grid-column:1/-1}
+#page-clients .expand-inner>div>div:first-child{background:#f4f5f7;color:#555!important;font-size:11px!important;font-weight:400;margin:0!important;padding:5px 8px;border-right:1px solid #e3e6eb;display:flex;align-items:center;gap:2px;white-space:normal;line-height:1.3}
+#page-clients .expand-inner>div>div:not(:first-child),#page-clients .expand-inner>div>input,#page-clients .expand-inner>div>select{padding:4px 8px;margin:0!important;align-self:center;font-size:12px!important;font-weight:400!important;grid-column:2}
+#page-clients .expand-inner>div>div:not(:first-child) *{font-weight:400!important}
+#page-clients .expand-inner>div>div:not(:first-child)[style*="display:flex"]{gap:2px 10px!important}
+#page-clients .expand-inner>div>div:first-child{grid-row:span 6}
+#page-clients .expand-inner>div>div:not(:first-child) button{font-weight:600!important}
+#page-clients .client-table-wrap tr.expand-row>td{padding:0 0 8px!important;background:#fff;border:0}
+/* 배지 하나만 있는 칸 (공동사업자·성실신고 등) */
+#page-clients .expand-inner>div:has(>.badge:only-child){display:flex;align-items:center;padding:5px 8px;font-size:12px}
+/* 등급 줄 */
+#page-clients .expand-inner>div:has(>button[onclick*="setClientGradeManual"]){display:flex!important;gap:10px!important;padding:0 8px 0 0!important;background:#fff!important;border-radius:0!important;border:0!important;border-right:1px solid #e3e6eb!important;border-bottom:1px solid #e3e6eb!important}
+#page-clients .expand-inner>div:has(>button[onclick*="setClientGradeManual"])>span:first-child{width:84px;box-sizing:border-box;align-self:stretch;display:flex;align-items:center;background:#f4f5f7;color:#555!important;font-weight:400!important;padding:5px 8px;border-right:1px solid #e3e6eb}
+/* 고르는 버튼(등급·소득구분·원천세·서류)은 글자만: 고른 것은 색 글자, 안 고른 것은 옅은 회색 */
+#page-clients .expand-inner button{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:2px 3px!important;font-size:12px!important;font-weight:600!important;min-height:0}
+#page-clients .expand-inner .badge,#page-clients .expand-inner .badge *{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important}
+/* 신고 현황 작은 칸도 상자 없이 */
+#page-clients .expand-inner>div>div:not(:first-child)>div[style*="border-radius:8px"]{background:transparent!important;border-radius:0!important;padding:0 6px 0 0!important}
+/* 메모/이력·수정 버튼 줄 */
+#page-clients .expand-inner>div[style*="margin-left:auto"]{grid-column:1/-1;display:flex!important;justify-content:flex-end;padding:3px 8px;border-bottom:0}
+#page-clients .expand-inner>div[style*="margin-left:auto"] .btn-sm{color:#2d6bcf!important}
 /* 펼친 상세·검색 결과 없음 줄은 표 전체 폭 */
 #page-clients .client-table-wrap tbody>tr:not(.client-row){display:block;grid-column:1/-1}
 #page-clients .client-table-wrap tbody>tr:not(.client-row)>td{display:block}
@@ -2016,7 +2040,7 @@ const INCOME_CATS = ['사업','부동산','주택','금융','기타'];
 const INCOME_CAT_COL = {사업:'#1565c0',부동산:'#e65100',주택:'#2e7d32',금융:'#6a1b9a',기타:'#607d8b'};
 function incomeCatSection(c){
   const sel = c.incomeCats || [];
-  return `<div style="flex-basis:100%"><div style="font-size:11px;color:#888;margin-bottom:5px">💼 소득구분 <span style="color:#bbb;font-weight:400">(복수 선택)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">${INCOME_CATS.map(cat=>{const on=sel.includes(cat);const col=INCOME_CAT_COL[cat];return `<button data-col="${col}" onclick="event.stopPropagation();toggleIncomeCat(${c.id},'${cat}',this)" style="padding:4px 13px;border-radius:12px;border:1.5px solid ${on?col:'#e0e0e0'};background:${on?col:'#f5f5f5'};color:${on?'#fff':'#888'};font-size:12px;cursor:pointer;font-family:inherit;font-weight:600">${cat}</button>`;}).join('')}</div></div>`;
+  return `<div style="flex-basis:100%"><div style="font-size:11px;color:#888;margin-bottom:5px">💼 소득구분 <span style="color:#bbb;font-weight:400">(복수 선택)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">${INCOME_CATS.map(cat=>{const on=sel.includes(cat);const col=INCOME_CAT_COL[cat];return `<button data-col="${col}" onclick="event.stopPropagation();toggleIncomeCat(${c.id},'${cat}',this)" style="padding:4px 13px;border-radius:12px;border:1.5px solid ${on?col:'#e0e0e0'};background:${on?col:'#f5f5f5'};color:${on?col:'#b0b4ba'};font-size:12px;cursor:pointer;font-family:inherit;font-weight:600">${cat}</button>`;}).join('')}</div></div>`;
 }
 window.toggleIncomeCat = function(id, cat, btn){
   if (typeof requireWrite==='function' && !requireWrite()) return;
@@ -2026,19 +2050,19 @@ window.toggleIncomeCat = function(id, cat, btn){
   const on = i < 0;
   if(i>=0) c.incomeCats.splice(i,1); else c.incomeCats.push(cat);
   saveToLS();
-  if(btn){ const col = btn.getAttribute('data-col')||'#4f8ef7'; btn.style.border='1.5px solid '+(on?col:'#e0e0e0'); btn.style.background=on?col:'#f5f5f5'; btn.style.color=on?'#fff':'#888'; }
+  if(btn){ const col = btn.getAttribute('data-col')||'#4f8ef7'; btn.style.border='1.5px solid '+(on?col:'#e0e0e0'); btn.style.background=on?col:'#f5f5f5'; btn.style.color=on?col:'#b0b4ba'; }
 };
 
 // 원천세 신고주기(월별/반기) — 단일 선택, 기본 월별
 function withholdingSection(c){
   const cur = c.withholdingType || '월별';
-  return `<div><div style="font-size:11px;color:#888;margin-bottom:5px">🧾 원천세</div><div style="display:flex;gap:5px">${['월별','반기'].map(o=>{const on=cur===o;return `<button data-wh="${c.id}" data-whval="${o}" onclick="event.stopPropagation();setWithholding(${c.id},'${o}')" style="padding:4px 14px;border-radius:12px;border:1.5px solid ${on?'#00838f':'#e0e0e0'};background:${on?'#00838f':'#f5f5f5'};color:${on?'#fff':'#888'};font-size:12px;cursor:pointer;font-family:inherit;font-weight:600">${o}</button>`;}).join('')}</div></div>`;
+  return `<div><div style="font-size:11px;color:#888;margin-bottom:5px">🧾 원천세</div><div style="display:flex;gap:5px">${['월별','반기'].map(o=>{const on=cur===o;return `<button data-wh="${c.id}" data-whval="${o}" onclick="event.stopPropagation();setWithholding(${c.id},'${o}')" style="padding:4px 14px;border-radius:12px;border:1.5px solid ${on?'#00838f':'#e0e0e0'};background:${on?'#00838f':'#f5f5f5'};color:${on?'#00838f':'#b0b4ba'};font-size:12px;cursor:pointer;font-family:inherit;font-weight:600">${o}</button>`;}).join('')}</div></div>`;
 }
 window.setWithholding = function(id, type){
   if (typeof requireWrite==='function' && !requireWrite()) return;
   const c = G.clients.find(x=>x.id===id); if(!c) return;
   c.withholdingType = type; saveToLS();
-  document.querySelectorAll(`button[data-wh="${id}"]`).forEach(b=>{ const on=b.getAttribute('data-whval')===type; b.style.border='1.5px solid '+(on?'#00838f':'#e0e0e0'); b.style.background=on?'#00838f':'#f5f5f5'; b.style.color=on?'#fff':'#888'; });
+  document.querySelectorAll(`button[data-wh="${id}"]`).forEach(b=>{ const on=b.getAttribute('data-whval')===type; b.style.border='1.5px solid '+(on?'#00838f':'#e0e0e0'); b.style.background=on?'#00838f':'#f5f5f5'; b.style.color=on?'#00838f':'#b0b4ba'; });
 };
 
 // ══════════════════════════════════════════════════════
