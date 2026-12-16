@@ -1,0 +1,3361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="수집 노트">
+<meta name="theme-color" content="#17130f">
+<title>수집 노트</title>
+<!-- 홈 화면 아이콘. 원본은 icon.svg 고 PNG 는 scripts/아이콘.sh 로 만든다.
+     이 파일들이 배포본에 같이 올라가야 한다 — 없으면 아이폰이 화면을 찍어
+     '수' 글자만 있는 아이콘을 만든다. .github/workflows/deploy.yml 참고.
+
+     manifest 를 걸지 마라. 아이폰은 manifest 가 있으면 그쪽 display 를 따르고
+     위의 apple-mobile-web-app-* 를 무시한다. 그러면 화면 끝까지 쓰던 것이
+     끊기면서, 시스템이 홈 인디케이터 자리를 따로 잡아 두는데도 safe-area-inset
+     값은 그대로 들어와 아래 여백이 34pt 씩 두 번 붙는다. -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<style>
+/* 색은 전부 여기서 나온다. 아래 밝은 화면 블록이 같은 이름을 다시 정하는 것으로
+   화면 전체가 바뀐다. 새 색이 필요하면 반드시 여기에 이름을 먼저 만들어라 —
+   값을 규칙 안에 직접 박으면 밝은 화면에서 그 부분만 어둡게 남는다. */
+:root{
+  --bg:#17130f; --bg2:#1f1a15; --card:#241e18; --card2:#2c251d;
+  --line:#3a3128; --line2:#4a3f33;
+  --fg:#f0e9df; --fg2:#b5a795; --fg3:#82735f;
+  --amber:#d9a441;      /* 채우는 금색. 그 위에 얹는 글자는 --onamber */
+  --amber2:#f0be5e;     /* 글자로 쓰는 금색 */
+  --amberHi:#f7d089;    /* 추가 버튼 그러데이션의 밝은 쪽 */
+  --amber-dim:#5c4520;
+  --onamber:#20180a;
+  --green:#7fae6a; --ongreen:#17200f; --greenline:#3d4a35;
+  --qty-own:#a9d194; --qty-ownbg:#26301e;
+  --ownbg:#232a1e; --ownfg:#e4ecd9;
+  --red:#c1614f; --red2:#e59a86; --redline:#5e3a30;
+  --blue:#6f93b8;
+  --barbg:rgba(23,19,15,.94);
+  /* 사진 확대는 밝기 설정과 상관없이 어둡다. 사진 옆이 밝으면 색이 다르게 보인다. */
+  --lbbg:rgba(0,0,0,.92); --lbbtn:rgba(255,255,255,.16); --onlb:#f5f1ea;
+  --tabon:rgba(217,164,65,.1);
+  --scrim:rgba(0,0,0,.62);
+  --sh1:0 3px 10px rgba(0,0,0,.35);
+  --sh2:0 6px 20px rgba(0,0,0,.5);
+  --fit1bg:#2a3a24; --fit1line:#435c39; --fit1fg:#a9d194;
+  --fit2bg:#2f3340; --fit2line:#41485c; --fit2fg:#a6b4d0;
+  --fit3bg:#3d2a24; --fit3line:#5e3f34; --fit3fg:#d9a08d;
+  --pressbg:#332a1c; --pressline:#4d3f27;
+  --r:14px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+/* 밝은 화면. 누런 종이에 잉크로 적은 수첩 쪽으로 간다.
+   금색은 채울 때만 밝게 두고 글자로 쓸 때는 어둡게 내린다. 밝은 바탕에
+   밝은 금색 글자를 얹으면 읽히지 않는다. */
+:root[data-theme="light"]{
+  --bg:#f7f3ec; --bg2:#efe9df; --card:#fffdf9; --card2:#f5efe4;
+  --line:#e2d9ca; --line2:#cdc0ac;
+  --fg:#2a2119; --fg2:#6d5f4c; --fg3:#94856f;
+  --amber:#d9a441;
+  --amber2:#8a5c11;
+  --amberHi:#f3c86f;
+  --amber-dim:#e2cda0;
+  --onamber:#20180a;
+  --green:#5b8a44; --ongreen:#f3f8ee; --greenline:#bdd1ac;
+  --qty-own:#3d6b28; --qty-ownbg:#e6f0dc;
+  --ownbg:#eff5e7; --ownfg:#2f3d21;
+  --red:#b0472f; --red2:#8c3a26; --redline:#e0bdb2;
+  --blue:#3f6a99;
+  --barbg:rgba(247,243,236,.94);
+  /* 사진 확대는 밝기 설정과 상관없이 어둡다. 사진 옆이 밝으면 색이 다르게 보인다. */
+  --lbbg:rgba(0,0,0,.92); --lbbtn:rgba(255,255,255,.16); --onlb:#f5f1ea;
+  --tabon:rgba(217,164,65,.2);
+  --scrim:rgba(40,32,22,.42);
+  --sh1:0 3px 10px rgba(90,72,40,.2);
+  --sh2:0 6px 20px rgba(70,56,32,.22);
+  --fit1bg:#e8f0de; --fit1line:#c2d6ae; --fit1fg:#4a6b34;
+  --fit2bg:#e7ebf3; --fit2line:#bcc6dc; --fit2fg:#3f5480;
+  --fit3bg:#f7e3db; --fit3line:#e0bdb2; --fit3fg:#9a4a30;
+  --pressbg:#f4e9d3; --pressline:#e0cfa6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+/* 화면 높이를 꽉 채우는 세로 3단(머리 · 목록 · 탭). 목록만 스크롤하므로
+   항목이 적어도 탭이 늘 화면 맨 아래에 붙는다. 100dvh 라야 사파리 주소창이
+   접혔다 펴져도 높이가 따라온다. */
+html{height:100%}
+body{
+  background:var(--bg); color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",Roboto,"Noto Sans KR",sans-serif;
+  font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  height:100vh; height:100dvh;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+#view{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch}
+button,input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:none;background:none;padding:0}
+
+#appbar{
+  flex:none; z-index:40;
+  padding:calc(9px + var(--safe-t)) 12px 9px;
+  background:var(--barbg); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:8px;
+}
+#cloudBadge{
+  display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+  padding:5px 9px;border-radius:99px;border:1px solid var(--line);
+  background:var(--card);color:var(--fg3);white-space:nowrap;
+}
+#cloudBadge .dot{width:6px;height:6px;border-radius:99px;background:var(--fg3);flex:none}
+#cloudBadge.bare{padding:7px;gap:0}
+#cloudBadge.bare .dot{width:9px;height:9px}
+#cloudBadge.ok{color:var(--green);border-color:var(--greenline)}
+#cloudBadge.ok .dot{background:var(--green)}
+#cloudBadge.busy{color:var(--amber2);border-color:var(--amber-dim)}
+#cloudBadge.busy .dot{background:var(--amber);animation:pulse 1s infinite}
+#cloudBadge.err{color:var(--red);border-color:var(--redline)}
+#cloudBadge.err .dot{background:var(--red)}
+#cloudBadge.login{color:var(--amber2);border-color:var(--amber-dim)}
+#cloudBadge.login .dot{background:var(--amber)}
+#cloudBadge.offline{color:var(--fg2)}
+#cloudBadge.offline .dot{background:var(--fg3)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.iconbtn{
+  width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+  background:var(--card);border:1px solid var(--line);color:var(--fg2);flex:none;
+}
+.iconbtn:active{background:var(--card2)}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* 탭바가 없어졌으니 홈 인디케이터 자리는 목록이 직접 비운다 */
+.wrap{padding:14px 14px calc(10px + var(--safe-b))}
+.stats{background:linear-gradient(160deg,var(--card) 0%,var(--bg2) 100%);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.statrow{display:flex;gap:8px}
+/* flex:1 로 똑같이 나누면 "113종 · 174병" 은 자리가 남고 "₩85,644,455" 는 잘린다.
+   auto 로 두면 글자 길이만큼 자리를 먼저 잡고 남는 것만 나눈다. */
+.stat{flex:1 1 auto;min-width:0}
+.stat .k{font-size:11px;color:var(--fg3);letter-spacing:.3px;margin-bottom:3px}
+.stat .v{font-size:17px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v.amber{color:var(--amber2)}
+.stat .v.green{color:var(--green)}
+/* 작은 글씨는 큰 글씨를 따라간다. fitStats() 가 .v 만 줄여도 같이 줄어야 한다. */
+.stat .v small{font-size:.71em;color:var(--fg3)}
+/* 칸이 넷이 되는 때가 있다(소비 + 회수액). 그때는 이름표도 함께 줄인다. */
+.statrow.four{gap:6px}
+.statrow.four .stat .k{font-size:10px}
+.bar{height:6px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber-dim),var(--amber));border-radius:99px;transition:width .3s}
+.barlabel{display:flex;justify-content:space-between;font-size:11px;color:var(--fg3);margin-top:6px}
+
+.searchrow{display:flex;gap:8px;margin-bottom:10px}
+.search{flex:1;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:15px;outline:none;min-width:0}
+.search::placeholder{color:var(--fg3)}
+.search:focus{border-color:var(--amber-dim)}
+select.sel{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 6px;font-size:13px;outline:none;color:var(--fg2);max-width:104px}
+.chips{display:flex;gap:7px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 13px;border-radius:99px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);color:var(--fg2);white-space:nowrap}
+.chip.on{background:var(--amber);border-color:var(--amber);color:var(--onamber)}
+/* 기간은 칩 줄 맨 앞. 고른 기간이 있으면 켜진 칩처럼 눈에 띈다. */
+select.sel.period{flex:none;max-width:none;border-radius:99px;padding:6px 6px 6px 11px;font-weight:600}
+
+.grouphead{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--fg3);letter-spacing:.4px;margin:16px 2px 8px}
+.grouphead:first-child{margin-top:2px}
+.grouphead::after{content:"";flex:1;height:1px;background:var(--line)}
+.grouphead b{color:var(--amber2);font-weight:700}
+.gh{width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:13px 14px;margin:12px 0 7px;color:var(--fg);font-size:15px;font-weight:700}
+.gh:first-child{margin-top:2px}
+.gh.on{border-color:var(--amber-dim);background:var(--card2)}
+.gh .gname{flex:1;color:var(--amber2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gh .gmeta{flex:none;font-size:12px;font-weight:600;color:var(--fg3)}
+/* 접어 둔 묶음에도 얼마어치인지 보인다. 위시는 아직 치른 값이 아니라 색을 달리한다. */
+.gh .gsum{color:var(--green);font-weight:700}
+.gh .gsum.est{color:var(--amber2)}
+.gh .gcar{flex:none;width:14px;text-align:center;font-size:11px;color:var(--fg3)}
+.gitems{padding-left:10px;border-left:1px solid var(--line);margin:0 0 12px 6px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;margin-bottom:8px;display:flex;gap:11px;align-items:center}
+.card.open{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
+.card .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left;color:inherit}
+.card .rt{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+/* 보유 병 수는 이 줄에서 가장 먼저 찾는 값이다. 알약 모양으로 도드라지게 둔다. */
+.card .q{font-size:12px;font-weight:800;color:var(--fg2);letter-spacing:-.1px;
+         background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:2.5px 9px}
+.card.owned .q{color:var(--qty-own);background:var(--qty-ownbg);border-color:var(--greenline)}
+.card.gone .q{color:var(--fg3)}
+.card .p{font-size:12.5px;font-weight:700;color:var(--amber2)}
+.card .p.paid{color:var(--green)}
+.card .car{flex:none;width:14px;text-align:center;font-size:11px;color:var(--fg3)}
+/* 목록의 사진. 자리는 사진이 있을 때만 만든다 — 빈 네모가 줄줄이 있으면 목록이 지저분하다. */
+.card .ph{flex:none;width:38px;height:38px;border-radius:9px;padding:0;
+  border:1px solid var(--line);background:var(--bg2) center/cover no-repeat}
+.card .ph.on{border-color:var(--amber-dim)}
+/* 사진을 아직 못 받아왔을 때. 빈 네모보다 낫다. */
+.card .ph:not(.on)::after{content:"🖼";font-size:15px;opacity:.35}
+.card .ph:not(.on){display:flex;align-items:center;justify-content:center}
+/* 펼친 항목의 향 프로필 */
+.arnote{background:var(--bg2);border:1px solid var(--line);border-radius:11px;
+  padding:10px 11px;margin:2px 0 9px}
+.arnote.none{font-size:11.5px;color:var(--fg3);padding:7px 11px;background:none;border-style:dashed}
+.arnh{font-size:12px;font-weight:700;color:var(--fg2);margin-bottom:7px;display:flex;gap:7px;align-items:center}
+.arnc{font-size:11px;font-weight:600;color:var(--fg3);background:var(--card);
+  border-radius:99px;padding:2px 7px}
+.arnrow{display:flex;gap:8px;align-items:flex-start;margin-top:5px}
+.arnf{flex:none;width:62px;font-size:11px;color:var(--fg3);font-weight:600;padding-top:4px}
+.arnb{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px}
+.arpill{font-size:11.5px;font-weight:600;color:var(--fg);background:var(--card);
+  border:1px solid var(--line);border-radius:99px;padding:3px 9px}
+.arpill b{color:var(--amber2);font-weight:700;margin-right:2px}
+.arpill:active{background:var(--bg)}
+/* 아로마 휠 — 번호 · 한글 · 영어, 그리고 내가 가진 병 수 */
+.arlist{display:flex;flex-direction:column;gap:5px;padding:2px 0 4px}
+.arsub{font-size:11px;color:var(--fg3);font-weight:700;letter-spacing:.3px;margin:8px 0 2px;padding-left:2px}
+.arrow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:11px;
+  background:var(--card);border:1px solid var(--line);text-align:left;color:inherit}
+.arrow:active{background:var(--bg2)}
+.arn{flex:none;width:26px;font-size:11.5px;font-weight:700;color:var(--fg3);text-align:right}
+.arname{flex:1;min-width:0;font-size:14px;font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aren{color:var(--fg3);font-weight:500;font-size:11.5px;margin-left:6px}
+.arq{flex:none;font-size:12px;font-weight:700;color:var(--qty-own);
+  background:var(--qty-ownbg);border-radius:99px;padding:3px 9px}
+.arhead{font-size:12px;font-weight:700;color:var(--fg2);margin:14px 0 6px;letter-spacing:.2px}
+.pickrow.mine{border-color:var(--greenline)}
+.pickrow.flat{width:100%;display:flex;align-items:center;gap:10px;text-align:left}
+.pickrow .pm.have{color:var(--qty-own);font-weight:700}
+/* 이미 올린 사진 중에서 고르는 줄. 가로로 민다 — 세로로 쌓으면 화면이 한없이 길어진다. */
+.phbank{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}
+.phbank::-webkit-scrollbar{display:none}
+.phcell{flex:none;width:64px;padding:0;background:none;border:0}
+.phcell .pt{display:flex;align-items:center;justify-content:center;width:64px;height:64px;
+  border-radius:10px;border:1px solid var(--line);background:var(--bg2) center/cover no-repeat}
+.phcell .pt:not(.on)::after{content:"🖼";font-size:20px;opacity:.35}
+.phcell.pick .pt{border-color:var(--amber);border-width:2px}
+.phcell .pl{display:block;font-size:10.5px;color:var(--fg3);margin-top:4px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+/* 편집 화면의 사진 줄 */
+.phrow{display:flex;align-items:center;gap:9px}
+.phprev{flex:none;width:56px;height:56px;border-radius:11px;border:1px solid var(--line);
+  background:var(--bg2) center/cover no-repeat;display:flex;align-items:center;justify-content:center}
+.phprev:not(.on)::after{content:"🖼";font-size:20px;opacity:.35}
+#lightbox{position:fixed;inset:0;z-index:80;background:var(--lbbg);
+  display:flex;align-items:center;justify-content:center;padding:16px}
+/* .hide 만으로는 안 숨는다 — id 선택자가 class 를 이겨서 display:flex 가 그대로 남는다.
+   그러면 안 보이는 검은 판이 화면을 덮고 앉아 아무것도 눌리지 않는다. */
+#lightbox.hide{display:none}
+#lightbox img{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}
+/* 닫기는 안전영역 아래로 내려가면 안 된다. 노치 있는 기기에서 손이 안 닿는다. */
+#lbClose{position:absolute;top:calc(10px + var(--safe-t));right:12px;
+  background:var(--lbbtn);border-color:transparent;color:var(--onlb)}
+.det{background:var(--card2);border:1px solid var(--line);border-top:0;
+     border-radius:0 0 var(--r) var(--r);margin:0 0 8px;padding:2px 12px 6px}
+.detrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.detrow:first-child{border-top:0}
+.det .dl{flex:1;min-width:0}
+/* 같은 이름으로 묶인 것들 사이에서 이 한 병이 무엇이 다른지. 먼저 읽혀야 한다. */
+.det .dv{font-size:12.5px;font-weight:700;color:var(--amber2);margin-bottom:2px;word-break:break-word}
+.det .d1{font-size:13px;font-weight:600;color:var(--fg)}
+.det .d2{font-size:11.5px;color:var(--fg3);margin-top:3px;word-break:break-word}
+.det .d2.memo{color:var(--fg2)}
+/* 배치넘버처럼 병마다 다른 값. 구입 기록 줄 맨 앞에서 눈에 띄어야 한다. */
+.det .bno{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.2px;
+          padding:2px 7px;margin-right:7px;border-radius:6px;
+          background:var(--amber-dim);color:var(--amber2);vertical-align:1px}
+.card .vr{display:block;font-size:11.5px;font-weight:600;color:var(--fg3);margin-top:2px}
+.searchrow .lbl{flex:none;font-size:13.5px;font-weight:600;color:var(--fg2);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 10px;white-space:nowrap}
+/* 묶는 기준과 정렬은 남는 자리를 반씩 나눠 갖는다. select.sel 의 max-width 를 풀어야 늘어난다. */
+.sel.wide{flex:1 1 0;min-width:0;max-width:none}
+.ordlist{margin-top:10px}
+.ordrow{display:flex;align-items:center;gap:8px;padding:11px 12px;margin-bottom:8px;
+        background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.ordrow .on{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--fg);
+            overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ordrow .oc{flex:none;font-size:12px;font-weight:600;color:var(--fg3)}
+.obtn{flex:none;width:36px;height:36px;border-radius:9px;font-size:13px;
+      background:var(--card2);border:1px solid var(--line2);color:var(--fg2)}
+.obtn[disabled]{opacity:.3}
+.hide{display:none}
+.card.gone{opacity:.72}
+.card.gone .t{color:var(--fg2)}
+.det .d2.gone{color:var(--blue)}
+.picklist{margin-top:4px;max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.pickrow{width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+         background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+         padding:11px 12px;margin-bottom:7px;color:var(--fg)}
+.pickrow .pn{flex:1;min-width:0;font-size:14.5px;font-weight:700}
+.pickrow .pm{flex:none;font-size:12px;font-weight:600;color:var(--fg3)}
+/* 홀로 남은 자모. 어느 글자가 잘못됐는지 눈에 바로 띄어야 한다. */
+.jm{color:var(--red2);font-weight:800;background:var(--card);border-radius:3px;padding:0 2px}
+/* 이름 뒤에 붙는 구분 값(모델·숙성연수 …). 사이를 안 띄우면 "Q3Typ 6789" 로 붙어 읽힌다. */
+.pickrow .vr{margin-left:6px;font-size:12.5px;font-weight:600;color:var(--fg3)}
+/* 체크 상자를 다른 칸의 입력 상자와 같은 크기로 감싼다. 줄 높이가 맞아야
+   격자에서 이름표 줄과 상자 줄이 나란히 선다. */
+.chkbox{display:flex;align-items:center;justify-content:center;padding:9px 12px}
+.chkbox input{width:22px;height:22px;margin:0;accent-color:var(--amber)}
+.nbtn{flex:none;padding:9px 13px;border-radius:99px;font-size:12.5px;font-weight:600;
+      background:var(--card);border:1px solid var(--line);color:var(--fg2);white-space:nowrap}
+.nbtn.on{border-color:var(--amber-dim);color:var(--amber2)}
+/* 정렬 방향. 검색 줄이 좁아 글자를 짧게 넣고 여백을 줄였다. */
+/* 방향은 화살표 하나. 글자를 붙이면 항목마다 길이가 달라 줄이 흔들린다. */
+.nbtn.dir{width:44px;padding:10px 0;border-radius:11px;text-align:center;font-size:17px;font-weight:700;line-height:1;color:var(--amber2);border-color:var(--amber-dim)}
+/* 설명은 물음표 하나로. 줄에 칸이 넷이라 글자를 넣을 자리가 없다. */
+.nbtn.note{width:38px;padding:10px 0;border-radius:11px;text-align:center;font-size:14px;font-weight:700}
+.card.owned{border-color:var(--greenline);background:linear-gradient(180deg,var(--ownbg) 0%,var(--card) 60%)}
+.chk{flex:none;width:26px;height:26px;border-radius:8px;margin-top:1px;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent}
+.chk svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.card.owned .chk{background:var(--green);border-color:var(--green);color:var(--ongreen)}
+/* 시음 줄의 자리맞춤. 누르는 것이 아니다. */
+.chk.taste{border-style:dashed;color:inherit;font-size:14px}
+.body{flex:1;min-width:0}
+.t{font-size:15px;font-weight:700;letter-spacing:-.2px;line-height:1.32;word-break:break-word}
+.card.owned .t{color:var(--ownfg)}
+.s{font-size:12.5px;color:var(--fg2);margin-top:2px;word-break:break-word}
+.meta{font-size:11.5px;color:var(--fg3);margin-top:5px;word-break:break-word}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tag{font-size:10.5px;font-weight:700;padding:2.5px 7px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);color:var(--fg2);letter-spacing:.2px}
+.tag.fit-최상{background:var(--fit1bg);border-color:var(--fit1line);color:var(--fit1fg)}
+.tag.fit-양호{background:var(--fit2bg);border-color:var(--fit2line);color:var(--fit2fg)}
+.tag.fit-보류{background:var(--fit3bg);border-color:var(--fit3line);color:var(--fit3fg)}
+.tag.press{background:var(--pressbg);border-color:var(--pressline);color:var(--amber2)}
+.price{font-size:13px;font-weight:700;margin-top:6px;color:var(--amber2)}
+.price.paid{color:var(--green)}
+.price small{font-weight:500;color:var(--fg3);font-size:11px}
+.edit{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--fg3)}
+.edit svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+.empty{text-align:center;padding:52px 20px;color:var(--fg3)}
+.empty .big{font-size:15px;color:var(--fg2);margin-bottom:6px;font-weight:600}
+.empty .sm{font-size:13px;line-height:1.6}
+
+.note{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--amber-dim);border-radius:10px;padding:11px 13px;margin-bottom:12px;font-size:12px;color:var(--fg2);line-height:1.65}
+.note b{color:var(--amber2);font-weight:700}
+.note.warn{border-left-color:var(--red)}
+.note.warn b{color:var(--red2)}
+.note code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:11px;color:var(--amber2);word-break:break-all}
+/* 취미 설명과 이 화면 안내를 한 상자에 담고 가는 줄로 나눈다 */
+.note hr{border:0;border-top:1px solid var(--line);margin:9px 0}
+
+/* 추가 버튼은 그룹화 줄 오른쪽 끝에 둔다. 떠 있으면 목록 글자를 가린다.
+   margin-left:auto 가 있어야 정말 끝에 붙는다 — 옆 선택 상자에 max-width 가 걸려
+   있어서 flex:1 만으로는 줄이 다 안 채워지고 버튼이 가운데쯤에 뜬다. */
+.addbtn{flex:none;margin-left:auto;width:38px;height:38px;border-radius:11px;
+        background:var(--amber-dim);color:var(--amber2);border:1px solid var(--line);
+        display:grid;place-items:center}
+.addbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round}
+.addbtn:active{transform:scale(.94)}
+
+/* 탭은 머리글 안, 제목과 배지 사이의 남는 자리를 쓴다.
+   취미가 늘어 자리가 모자라면 옆으로 밀려 스크롤된다 — 줄을 늘리지 않는다.
+   머리글이 두 줄이 되면 위쪽을 아낀 뜻이 없어진다. */
+#tabbar{flex:1 1 auto;min-width:0;display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}
+#tabbar::-webkit-scrollbar{display:none}
+/* 박스 없이 글자만. 고른 탭은 색과 밑줄로 알린다.
+   밑줄 자리는 안 고른 탭도 투명하게 잡아 둔다 — 안 그러면 고를 때마다 줄 높이가 튄다. */
+.tab{flex:none;padding:7px 1px 6px;display:flex;align-items:baseline;gap:2px;
+     color:var(--fg3);font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;
+     border-bottom:2.5px solid transparent}
+.tab .n{font-size:12.5px;font-weight:700}
+.tab.on{color:var(--amber2);border-bottom-color:var(--amber)}
+
+#scrim{position:fixed;inset:0;z-index:60;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .22s}
+#scrim.on{opacity:1;pointer-events:auto}
+/* 시트가 화면 꼭대기까지 올라오면 닫기(X)가 상태막대 밑에 깔려 눌리지 않는다.
+   vh 는 사파리 주소창이 보일 때도 '주소창이 접힌 높이'로 잰다. 그래서 92vh 는
+   눈에 보이는 화면보다 커지고, 아래에 붙은 시트가 위로 삐져나갔다.
+   dvh 로 지금 보이는 높이를 재고, 위쪽 안전영역과 손가락 자리를 덜어 낸다. */
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--bg2);border-top:1px solid var(--line2);border-radius:20px 20px 0 0;max-height:86vh;max-height:calc(100dvh - var(--safe-t) - 44px);overflow-y:auto;transform:translateY(102%);transition:transform .26s cubic-bezier(.32,.72,0,1);padding-bottom:calc(18px + var(--safe-b));-webkit-overflow-scrolling:touch}
+#sheet.on{transform:translateY(0)}
+.handle{width:38px;height:4px;border-radius:99px;background:var(--line2);margin:9px auto 4px}
+.sheethead{position:sticky;top:0;background:var(--bg2);z-index:2;padding:6px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.sheethead h2{margin:0;font-size:16px;font-weight:700;flex:1}
+/* 닫기 단추는 44px. 36px 는 손가락으로 겨냥하기에 작다(애플 권장 44). */
+.sheethead .iconbtn{width:44px;height:44px;border-radius:12px}
+.sheethead .iconbtn svg{width:21px;height:21px}
+.sheetbody{padding:14px 16px 4px}
+
+/* 입력 칸 격자. 열두 칸을 나눠 쓴다 — 6이면 한 줄에 둘, 4면 셋, 3이면 넷.
+   여섯 칸으로는 한 줄에 넷을 놓을 수 없어 열둘로 잡았다.
+   좁은 화면에서 글자가 잘리지 않게 이름표는 조금 작게 잡는다. */
+.fgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.fcell{min-width:0}
+.fcell > .f{margin-bottom:0}
+.fcell .inp{padding:11px 9px}
+.fcell .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f{display:block;margin-bottom:12px}
+.f .l{display:block;font-size:12px;color:var(--fg2);font-weight:600;margin-bottom:5px;letter-spacing:.2px}
+/* 날짜 칸은 브라우저가 제 나름의 최소 너비를 잡아서, 그냥 두면 옆 칸을 밀어낸다.
+   min-width:0 과 appearance:none 을 함께 줘야 정해 준 폭 안에 들어온다. */
+.inp{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;font-size:16px}
+input[type=date].inp{-webkit-appearance:none;appearance:none;max-width:100%}
+.inp:focus{border-color:var(--amber-dim)}
+textarea.inp{min-height:64px;resize:vertical;line-height:1.5}
+textarea.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;min-height:120px}
+.two{display:flex;gap:9px}
+.two > *{flex:1 1 0;min-width:0}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;padding:10px 4px;border-radius:10px;font-size:13.5px;font-weight:700;background:var(--card);border:1px solid var(--line);color:var(--fg2)}
+.seg button.on{background:var(--amber);border-color:var(--amber);color:var(--onamber)}
+.seg.g button.on{background:var(--green);border-color:var(--green);color:var(--ongreen)}
+
+.btnrow{display:flex;gap:9px;margin-top:16px}
+.btn{flex:1;padding:14px;border-radius:12px;font-size:15px;font-weight:700;text-align:center;background:var(--amber);color:var(--onamber)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--fg2);flex:0 0 auto;padding:14px 20px}
+.btn.danger{background:transparent;border:1px solid var(--redline);color:var(--red);flex:0 0 auto;padding:14px 18px}
+.btn:active{opacity:.8}
+
+.menu{display:flex;flex-direction:column;gap:2px;padding:6px 10px 10px}
+.menu button{display:flex;align-items:center;gap:12px;padding:14px 12px;border-radius:11px;font-size:15px;color:var(--fg);text-align:left}
+.menu button:active{background:var(--card)}
+.menu button.warn{color:var(--red)}
+.menu button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu .d{font-size:11.5px;color:var(--fg3);margin-top:2px;font-weight:400}
+.menu .mt{display:flex;flex-direction:column;min-width:0}
+
+.fieldrow{display:flex;gap:7px;align-items:center;margin-bottom:8px}
+.fieldrow .inp{flex:1}
+.fieldrow button{width:38px;height:38px;flex:none;border-radius:9px;background:var(--card);border:1px solid var(--line);color:var(--red);font-size:20px;line-height:1}
+.addfield{width:100%;padding:11px;border-radius:10px;border:1px dashed var(--line2);color:var(--fg2);font-size:13.5px;font-weight:600;background:transparent;margin-bottom:6px}
+
+.steps{counter-reset:s;padding:0;margin:0 0 14px;list-style:none}
+.steps li{counter-increment:s;position:relative;padding:0 0 11px 27px;font-size:12.5px;color:var(--fg2);line-height:1.6}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:18px;height:18px;border-radius:99px;background:var(--amber-dim);color:var(--amber2);font-size:10.5px;font-weight:800;display:grid;place-items:center}
+.steps li b{color:var(--fg)}
+.steps code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:11.5px;color:var(--amber2);word-break:break-all}
+
+#toast{position:fixed;left:50%;bottom:calc(26px + var(--safe-b));transform:translate(-50%,14px);background:var(--card2);border:1px solid var(--line2);color:var(--fg);padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;z-index:80;opacity:0;pointer-events:none;transition:all .24s;box-shadow:var(--sh2);max-width:88vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<script>
+/* 밝기는 화면을 그리기 전에 정해야 한다. 본문 스크립트는 문서 맨 아래라
+   거기서 정하면 어두웠다가 밝아지는 깜빡임이 한 번 보인다.
+   아래 THEME_KEY · THEME_DEF · barColor() 와 값을 맞춰 둬야 한다. */
+(function(){
+  var t = "light";
+  try{ var v = localStorage.getItem("hobby.theme"); if(v === "dark" || v === "light") t = v; }catch(e){}
+  document.documentElement.setAttribute("data-theme", t);
+  var m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute("content", t === "light" ? "#f7f3ec" : "#17130f");
+})();
+</script>
+</head>
+<body>
+
+<!-- 탭은 머리글 안, 제목 옆에 있다. 아래에 두면 홈 화면 앱에서 탭바 두께와
+     홈 인디케이터 자리(34pt)가 통째로 빈 자리로 보인다. 사파리는 도구막대가
+     그 자리를 채워 줘서 티가 안 나지만 앱으로 띄우면 그대로 드러난다. -->
+<header id="appbar">
+  <nav id="tabbar"></nav>
+  <button id="cloudBadge" aria-label="동기화 상태"><span class="dot"></span><span id="cloudText">로컬</span></button>
+  <button class="iconbtn" id="btnMenu" aria-label="메뉴">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
+  </button>
+</header>
+
+<main id="view"></main>
+
+<div id="scrim"></div>
+<div id="sheet"><div class="handle"></div><div id="sheetInner"></div></div>
+<div id="toast"></div>
+<!-- 사진 확대. 아무 데나 눌러도 닫힌다 — 확대해 놓고 나갈 길을 못 찾으면 갇힌 느낌이 든다. -->
+<div id="lightbox" class="hide">
+  <img id="lbImg" alt="사진">
+  <button class="iconbtn" id="lbClose" aria-label="닫기">
+    <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</div>
+<!-- accept 를 좁게 걸지 마라. 아이폰 파일 앱이 .json 을 회색으로 막아 고를 수 없게 된다. -->
+<input type="file" id="fileIn" style="display:none">
+
+<script>
+"use strict";
+/* =========================================================
+   수집 노트 — 취미 컬렉션 관리
+   주 저장소: Firebase Realtime Database (거래처관리 프로그램과 동일 스택)
+   보조 저장소: 기기 내 localStorage (오프라인 및 즉시 로딩용)
+
+   병합 규칙
+     · 항목마다 최종 수정 시각(u)을 기록
+     · 같은 항목이 양쪽에 있으면 나중에 고친 쪽 채택
+     · 삭제는 tomb(삭제 기록)에 남겨 다른 기기로 전파
+   ========================================================= */
+
+var LKEY = "collection-note.v3";        // 로컬 캐시
+var CKEY = "collection-note.fb";        // Firebase 설정
+var OKEY = "collection-note.ordv";      // 기본 탭 순서를 몇 번까지 적용했는지
+var SDK  = "https://www.gstatic.com/firebasejs/10.12.2/";
+var NEED_LOGIN = "__NEED_LOGIN__";      // 로그인 대기 상태를 나타내는 내부 신호
+/* 화면 밝기는 기기마다 다르게 둔다. 클라우드로 옮기지 않는다 —
+   폰은 밝게, 맥은 어둡게 쓰고 싶을 수 있다. */
+var THEME_KEY = "hobby.theme";
+var THEME_DEF = "light";
+/* 올릴 때 배포 스크립트가 커밋 번호로 바꿔 넣는다. 화면에 보이므로
+   "지금 폰에 뜬 게 어느 버전인지" 를 눈으로 확인할 수 있다. */
+var BUILD = "restore 12-16";
+
+/* ---------- 기본 카테고리 ---------- */
+var DEFAULT_CATS = [
+  {
+    id:"lp", name:"음반", short:"음반", unit:"장", titleKey:"title", subKey:"artist",
+    builtin:true, ord:1, u:0,
+    note:"<b>내 시스템</b> · PE 2020L 아이들러 턴테이블 + Shure 카트리지 + 6V6/6L6 진공관 앰프 + Altec 604B<br>고감도 동축 유닛과 진공관 중역 조합이라 <b>1950~70년대 아날로그 마스터의 보컬·중역 중심 음반</b>에서 가장 유리합니다. 궁합 표기는 이 기준입니다.",
+    // g 는 한 줄(여섯 칸) 안에서 이 칸이 차지할 너비다. 3이면 반, 2면 삼분의 일.
+    // 적어 넣는 양에 맞춰야 한다 — 발매년은 네 글자, 대표곡은 한 줄이 다 필요하다.
+    fields:[
+      {k:"artist", l:"아티스트", t:"text", g:6},
+      {k:"title",  l:"앨범명",   t:"text", g:6},
+      {k:"year",   l:"발매년",   t:"text", g:4},
+      {k:"track",  l:"대표곡",   t:"text", g:8},
+      {k:"fit",    l:"시스템 궁합", t:"select", g:6, o:["최상","양호","보류","미평가"]},
+      {k:"press",  l:"프레싱 등급", t:"select", g:6, o:["AAA 마스터링","정식 리마스터","오리지널 초반","저가반(회피)","미확인"]}
+    ]
+  },
+  {
+    id:"whisky", name:"위스키", short:"위스키", unit:"병", titleKey:"title", subKey:"distillery",
+    groupKey:"brand",
+    // 같은 이름이라도 이 값들이 다르면 다른 술이다. 한 줄로 합치지 않는다.
+    // 배치넘버는 여기 없다. 배치가 달라도 같은 술이고, 병마다 다른 값일 뿐이다.
+    variantKeys:["age","cask","caskNo","edition","distYear","year","cs","limited"],
+    // 제품은 같지만 병마다 다른 값. 한 줄로 묶되 펼친 구입 기록에서 눈에 띄게 보여 준다.
+    markKeys:["batch"],
+    // 바에서 마신 것처럼 사지 않고 마셔만 본 기록. taste 가 있는 카테고리에만
+    // '시음' 상태가 생기고, 칸 이름도 여기 적은 말로 바뀐다(구입일 → 마신 날).
+    taste:{ label:"시음", unit:"잔", when:"마신 날", where:"마신 곳", cost:"잔 값", who:"누구와",
+            ml:"잔 용량(ml)", mlDefault:30 },
+    // 정의를 고쳤으면 u를 올려야 이미 쓰던 기기에도 들어간다. upgradeBuiltins() 참고.
+    builtin:true, ord:0, u:1787356800000,
+    note:"브랜드는 <b>산토리</b>처럼 회사를, 증류소는 <b>야마자키·하쿠슈</b>처럼 만든 곳을 적습니다.<br>같은 이름이라도 <b>캐스크·에디션·출시년도·CS·한정판</b>이 다르면 따로 셉니다. <b>배치넘버</b>는 같은 술로 묶고 펼친 구입 기록에 표시합니다. 묶는 기준은 목록 위 <b>브랜드</b> 칸에서 바꿀 수 있습니다.",
+    // g 는 한 줄(열두 칸) 안에서 이 칸이 차지할 너비다. 6이면 반, 4면 셋, 3이면 넷.
+    // 적어 넣는 양에 맞춰야 한다 — 숙성연수는 두 자리, 캐스크는 "퍼스트필 셰리 벗" 이 들어간다.
+    fields:[
+      {k:"brand",      l:"브랜드", t:"text", g:6},
+      {k:"distillery", l:"증류소", t:"text", g:6},
+      {k:"title",      l:"제품명", t:"text", g:6},
+      {k:"kind",       l:"종류", t:"select", g:6,
+        o:["","싱글몰트","블렌디드 몰트","블렌디드","싱글 그레인","버번","라이","꼬냑","브랜디","럼","진","기타"]},
+      {k:"age",        l:"숙성연수", t:"text", g:3},
+      {k:"cask",       l:"캐스크", t:"text", g:5},
+      {k:"caskNo",     l:"캐스크 넘버", t:"text", g:4},
+      {k:"cs",         l:"CS", t:"check", on:"CS", g:3},
+      {k:"batch",      l:"배치", t:"text", g:3},
+      {k:"limited",    l:"한정판", t:"check", on:"한정판", g:3},
+      {k:"edition",    l:"에디션", t:"text", g:3},
+      {k:"distYear",   l:"증류연도", t:"text", g:3},
+      {k:"year",       l:"출시년도", t:"text", g:3},
+      {k:"abv",        l:"도수(%)", t:"text", g:3},
+      {k:"vol",        l:"용량(ml)", t:"text", g:3},
+      // 스코틀랜드는 지역까지 나누고(수집가가 그렇게 본다), 나머지는 나라로 적는다.
+      // 목록에 없는 옛 값은 selectField 가 살려 두므로 여기서 빼도 기록이 지워지지 않는다.
+      {k:"region",     l:"지역", t:"select", g:4,
+        o:["",
+           "스코틀랜드","스페이사이드","아일라","하이랜드","로우랜드","캠벨타운","아일랜즈",
+           "아일랜드","일본","대만","인도","미국","캐나다","멕시코","호주",
+           "잉글랜드","웨일스","프랑스","독일","스위스","스웨덴","이스라엘","남아프리카","한국","기타"]}
+    ]
+  },
+  {
+    // 따로 탭을 둘 만큼은 아닌 것들을 한곳에 모은다.
+    // 무엇을 샀는지가 "카테고리" 로 갈리므로 목록도 그 기준으로 묶는다(groupKey).
+    id:"etc", name:"기타", short:"기타", unit:"점", titleKey:"title", subKey:"brand",
+    groupKey:"kind",
+    // 같은 품명이라도 모델이나 연식이 다르면 다른 물건이다.
+    variantKeys:["model","year"],
+    builtin:true, ord:2, u:1788134400000,
+    note:"골프채·카메라·작품·악세사리처럼 <b>따로 탭을 둘 만큼은 아닌 것</b>을 한곳에 모읍니다.<br><b>카테고리</b>로 나누어 담고 목록도 그 기준으로 묶입니다. 목록에 없는 것은 <b>ETC</b> 로 두고 품명에 적어 두세요.",
+    fields:[
+      {k:"kind",  l:"카테고리", t:"select", g:6,
+        o:["","골프","카메라","시계","작품","악세사리","오디오","만년필","가구","ETC"]},
+      {k:"brand", l:"브랜드", t:"text", g:6},
+      {k:"title", l:"품명", t:"text", g:6},
+      {k:"model", l:"모델", t:"text", g:6},
+      {k:"cond",  l:"상태", t:"select", g:4, o:["","신품","중고","미개봉"]},
+      {k:"year",  l:"연식", t:"text", g:4},
+      {k:"serial", l:"일련번호", t:"text", g:4}
+    ]
+  }
+];
+
+var LP_SEED = [
+ ["유재하","사랑하기 때문에","1987","지난날 / 그대 내 품에","최상",1,55000,75000,"604B 중역과 최적 궁합. 오리지널 초반은 100만원대 호가"],
+ ["김광석","다시 부르기 2","1995","이등병의 편지","최상",1,50000,65000,"재발매반 기준. 초반 중고는 20만원 이상"],
+ ["이문세","4집","1987","사랑이 지나가면 / 깊은 밤을 날아서","최상",1,45000,55000,"11번가 45,570원 · 서울바이닐 컬러반 52,500원 확인(2026-08)"],
+ ["Eagles","Hotel California","1976","Hotel California","최상",1,45000,55000,"아날로그 녹음. 오디오 점검용으로도 쓰이는 기준반"],
+ ["Deep Purple","Machine Head","1972","Smoke on the Water","최상",1,42000,52000,"Rolling Stones Mobile 녹음. 아이들러 추진력이 살아남"],
+ ["Led Zeppelin","IV (Four Symbols)","1971","Stairway to Heaven","최상",1,45000,55000,"일반 1LP 리마스터반 기준. Deluxe 2LP는 8~12만원"],
+ ["The Mamas & the Papas","If You Can Believe Your Eyes and Ears","1966","California Dreamin'","최상",1,40000,55000,"1966년 아날로그. 재발매 유통이 불규칙하니 재고 확인 필요"],
+ ["Pink Floyd","The Dark Side of the Moon","1973","Time / Money","최상",2,45000,60000,"음질 기준점. 다만 604B의 초저역 한계는 감안"],
+ ["Queen","A Night at the Opera","1975","Bohemian Rhapsody","최상",2,45000,58000,"다중 보컬 레이어가 진공관 중역에서 잘 풀림"],
+ ["들국화","1집","1985","행진 / 그것만이 내 세상","최상",2,50000,70000,"한국 락의 원점. 오리지널 초반은 20~40만원"],
+ ["이문세","5집","1988","광화문 연가 / 시를 위한 시","최상",2,45000,55000,"이영훈 작곡 시기의 정점"],
+ ["김광석","네번째","1994","서른 즈음에","최상",2,50000,65000,"재발매반 기준"],
+ ["Simon & Garfunkel","Bridge Over Troubled Water","1970","The Boxer","최상",2,45000,58000,"보컬 하모니 중심. 604B가 가장 잘하는 영역"],
+ ["Cat Stevens","Tea for the Tillerman","1970","Father and Son","최상",2,45000,60000,"Analogue Productions AAA반이 있다면 그쪽 강력 권장"],
+ ["Neil Young","Harvest","1972","Heart of Gold","최상",2,45000,58000,"어쿠스틱 질감과 목소리 중심"],
+ ["The Doors","The Doors","1967","Light My Fire","최상",2,45000,58000,"1967년 아날로그. 진공관 중역과 궁합 좋음"],
+ ["Scorpions","Love at First Sting","1984","Still Loving You","양호",2,42000,55000,"락 발라드 취향 적중률 높음"],
+ ["Queen","Greatest Hits","1981","Bohemian Rhapsody 외","양호",3,55000,70000,"2LP 구성이라 단가가 높음"],
+ ["Fleetwood Mac","Rumours","1977","Dreams / Go Your Own Way","최상",3,45000,60000,"1977년 아날로그 명녹음"],
+ ["김광석","다시 부르기 1","1993","사랑했지만","최상",3,50000,65000,"알라딘 중고 초반 240,000원 확인(2026-08)"],
+ ["산울림","2집","1978","내 마음에 주단을 깔고","최상",3,50000,70000,"재발매 시기에 따라 가격 편차가 큼"],
+ ["Bill Evans","Waltz for Debby","1961","Waltz for Debby","최상",3,60000,90000,"OJC / Analogue Productions반. 이 시스템의 실력 기준점"],
+ ["Chet Baker","Chet Baker Sings","1954","My Funny Valentine","최상",3,55000,85000,"모노반 선택지도 고려할 만함"],
+ ["Dire Straits","Brothers in Arms","1985","Brothers in Arms","양호",3,48000,65000,"초기 디지털(DDD) 녹음이라 시스템 강점과 겹침이 적음"],
+ ["Guns N' Roses","Appetite for Destruction","1987","Sweet Child O' Mine","보류",3,45000,58000,"밀도가 높아 저역이 뭉칠 수 있음"],
+ ["Bon Jovi","Slippery When Wet","1986","Livin' on a Prayer","보류",3,42000,55000,"80년대 게이트 리버브 · 압축 강함"],
+ ["Nirvana","Nevermind","1991","Smells Like Teen Spirit","보류",3,42000,55000,"압축 마스터. 진공관에서 답답할 수 있음"],
+ ["Metallica","Metallica (Black Album)","1991","Nothing Else Matters","보류",3,55000,70000,"2LP. 저역 제동력을 많이 요구함"]
+];
+
+/* ---------- 위스키 아로마 휠 (Le Nez du Whisky · 54종) ---------- */
+/* 번호는 아로마 키트의 번호와 같다. 키트를 열어 놓고 짚어 볼 수 있어야 하므로
+   번호를 바꾸거나 다시 매기지 마라. */
+var AROMA_FAM = [
+  { k:"floral", ko:"꽃·풀", en:"FLORAL", from:1, to:7 },
+  { k:"fruity", ko:"과일", en:"FRUITY", from:8, to:19 },
+  { k:"woody", ko:"나무·향신료", en:"WOODY", from:20, to:39 },
+  { k:"various", ko:"곡물·기타", en:"VARIOUS", from:40, to:46 },
+  { k:"phenolic", ko:"페놀·피트", en:"PHENOLIC", from:47, to:54 }
+];
+var AROMA_SUB = [
+  { ko:"꽃", from:1, to:4 },
+  { ko:"풀·잎", from:5, to:7 },
+  { ko:"생과일", from:8, to:12 },
+  { ko:"감귤", from:13, to:16 },
+  { ko:"말린 과일", from:17, to:19 },
+  { ko:"나무", from:20, to:21 },
+  { ko:"와인", from:22, to:22 },
+  { ko:"견과", from:23, to:25 },
+  { ko:"바닐라", from:26, to:29 },
+  { ko:"향신료", from:30, to:38 },
+  { ko:"곰팡이·흙", from:39, to:39 },
+  { ko:"곡물", from:40, to:42 },
+  { ko:"맥아", from:43, to:43 },
+  { ko:"기름기", from:44, to:46 },
+  { ko:"스모키", from:47, to:50 },
+  { ko:"약품", from:51, to:52 },
+  { ko:"탄내", from:53, to:54 }
+];
+var AROMA = [
+  { n:1, ko:"블랙커런트 싹", en:"Blackcurrant bud" },
+  { n:2, ko:"제라늄", en:"Geranium" },
+  { n:3, ko:"꿀", en:"Honey" },
+  { n:4, ko:"장미", en:"Rose" },
+  { n:5, ko:"담뱃잎", en:"Tobacco leaf" },
+  { n:6, ko:"건초", en:"Hay" },
+  { n:7, ko:"풀", en:"Green grass" },
+  { n:8, ko:"파인애플", en:"Pineapple" },
+  { n:9, ko:"체리", en:"Cherry" },
+  { n:10, ko:"복숭아", en:"Peach" },
+  { n:11, ko:"배", en:"Pear" },
+  { n:12, ko:"사과", en:"Apple" },
+  { n:13, ko:"레몬", en:"Lemon" },
+  { n:14, ko:"만다린", en:"Mandarin" },
+  { n:15, ko:"오렌지", en:"Orange" },
+  { n:16, ko:"포멜로(자몽)", en:"Pomelo" },
+  { n:17, ko:"말린 무화과", en:"Dried fig" },
+  { n:18, ko:"호두", en:"Walnut" },
+  { n:19, ko:"자두(프룬)", en:"Prune" },
+  { n:20, ko:"오크", en:"Oak" },
+  { n:21, ko:"송진", en:"Resinous" },
+  { n:22, ko:"셰리", en:"Sherry" },
+  { n:23, ko:"볶은 아몬드", en:"Toasted almond" },
+  { n:24, ko:"볶은 헤이즐넛", en:"Toasted hazelnut" },
+  { n:25, ko:"코코넛", en:"Coconut" },
+  { n:26, ko:"캐러멜", en:"Caramel" },
+  { n:27, ko:"초콜릿", en:"Chocolate" },
+  { n:28, ko:"커스터드", en:"Custard" },
+  { n:29, ko:"바닐라", en:"Vanilla" },
+  { n:30, ko:"아니스", en:"Anise" },
+  { n:31, ko:"계피", en:"Cinnamon" },
+  { n:32, ko:"생강", en:"Ginger" },
+  { n:33, ko:"허브", en:"Herbs" },
+  { n:34, ko:"민트", en:"Mint" },
+  { n:35, ko:"넛멕", en:"Nutmeg" },
+  { n:36, ko:"올스파이스", en:"Allspice" },
+  { n:37, ko:"후추", en:"Black pepper" },
+  { n:38, ko:"감초", en:"Liquorice" },
+  { n:39, ko:"흙내", en:"Earthy" },
+  { n:40, ko:"비스킷", en:"Biscuit" },
+  { n:41, ko:"커피", en:"Coffee" },
+  { n:42, ko:"토스트", en:"Toast" },
+  { n:43, ko:"맥아", en:"Malt" },
+  { n:44, ko:"버터", en:"Butter" },
+  { n:45, ko:"가죽", en:"Leather" },
+  { n:46, ko:"구운 고기", en:"Broiled meat" },
+  { n:47, ko:"연기", en:"Smoke" },
+  { n:48, ko:"피트", en:"Peat" },
+  { n:49, ko:"해초", en:"Seaweed" },
+  { n:50, ko:"조개껍질", en:"Seashell" },
+  { n:51, ko:"소독약", en:"Medicinal" },
+  { n:52, ko:"고무", en:"Rubber" },
+  { n:53, ko:"타르", en:"Tar" },
+  { n:54, ko:"황", en:"Sulfur", note:"셰리 캐스크를 유황으로 소독하던 시절에 묻어나던 향입니다. 좋은 향이라기보다 결점에 가까워, 대표 위스키를 꼽기 어렵습니다." }
+];
+
+/* 위스키 한 병에는 향이 여럿이다. 그래서 **위스키를 가운데 두고** 적는다 —
+   향 쪽에서 적으면 같은 병을 여러 번 옮겨 적게 되고 금세 어긋난다.
+   한 병이 제 향 수만큼 여러 향 밑에 겹쳐 나온다(탈리스커 10년은 13곳).
+
+   a : 그 병에서 뚜렷한 향의 키트 번호
+   k : 내 리스트와 맞출 말. **증류소가 아니라 제품으로 맞춘다** —
+       아드벡 10년을 꼽았는데 우가달만 갖고 있으면 그 향을 맡을 수 있는 게 아니다.
+       견줄 때 공백·따옴표를 지우므로 "아드벡10" 이
+       "아드벡 10년" · "Ardbeg 10 Year" 양쪽에 걸린다.
+   d : 증류소. 눌렀을 때 목록에서 찾아 주는 말로 쓴다. */
+var WHISKY = [
+  { ko:"글렌모렌지 오리지널", d:"글렌모렌지", k:["glenmorangieoriginal","글렌모렌지오리지널"], a:[1,3,8,10,12,13,16,25,29,44] },
+  { ko:"글렌피딕 12년", d:"글렌피딕", k:["glenfiddich12","글렌피딕12"], a:[1,7,10,11,12,26,29,40] },
+  { ko:"글렌리벳 12년", d:"글렌리벳", k:["glenlivet12","글렌리벳12"], a:[1,3,6,10,11,28,29,40,44] },
+  { ko:"아녹 12년", d:"아녹", k:["ancnoc12","아녹12"], a:[1,8] },
+  { ko:"카발란 콘서트마스터", d:"카발란", k:["kavalanconcertmaster","카발란콘서트마스터"], a:[1] },
+  { ko:"글렌킨치 12년", d:"글렌킨치", k:["glenkinchie12","글렌킨치12"], a:[2,6,7,13,34,40] },
+  { ko:"오켄토션 12년", d:"오켄토션", k:["auchentoshan12","오켄토션12"], a:[2,11,12,40] },
+  { ko:"글렌고인 12년", d:"글렌고인", k:["glengoyne12","글렌고인12"], a:[2] },
+  { ko:"블라드녹", d:"블라드녹", k:["bladnoch","블라드녹"], a:[2] },
+  { ko:"발베니 더블우드 12년", d:"발베니", k:["balvenie12","발베니12"], a:[3,8,15,20,23,26,28,29,42,43,44] },
+  { ko:"하이랜드파크 12년", d:"하이랜드파크", k:["highlandpark12","하이랜드파크12"], a:[3,21,31,32,36,39,47,48] },
+  { ko:"달위니 15년", d:"달위니", k:["dalwhinnie15","달위니15"], a:[3] },
+  { ko:"아벨라워 12년", d:"아벨라워", k:["aberlour12","아벨라워12"], a:[3,14,15,23,24,31] },
+  { ko:"글렌피딕 15년", d:"글렌피딕", k:["glenfiddich15","글렌피딕15"], a:[3,8,20,23,28,42,44] },
+  { ko:"크라겐모어 12년", d:"크라겐모어", k:["cragganmore12","크라겐모어12"], a:[3] },
+  { ko:"히비키 하모니", d:"히비키", k:["hibikiharmony","히비키하모니"], a:[3,4,15,28,44] },
+  { ko:"글렌그란트 12년", d:"글렌그란트", k:["glengrant12","글렌그란트12"], a:[3,4] },
+  { ko:"미야기쿄 싱글몰트", d:"미야기쿄", k:["miyagikyosinglemalt","미야기쿄싱글몰트"], a:[4] },
+  { ko:"글렌모렌지 넥타 도르", d:"글렌모렌지", k:["glenmorangienectardor","글렌모렌지넥타도르"], a:[4,14] },
+  { ko:"발렌타인 17년", d:"발렌타인", k:["ballantine17","발렌타인17"], a:[4] },
+  { ko:"달모어 12년", d:"달모어", k:["dalmore12","달모어12"], a:[5,15,31] },
+  { ko:"글렌드로낙 18년", d:"글렌드로낙", k:["glendronach18","글렌드로낙18"], a:[5,19,27,41] },
+  { ko:"맥캘란 18년 셰리오크", d:"맥캘란", k:["macallan18","맥캘란18"], a:[5,17,18,19,27,35,41,45] },
+  { ko:"하이랜드파크 18년", d:"하이랜드파크", k:["highlandpark18","하이랜드파크18"], a:[5,18,27,30,35,38,41,45,46] },
+  { ko:"탈리스커 10년", d:"탈리스커", k:["talisker10","탈리스커10"], a:[5,16,21,30,32,33,34,37,46,47,48,49,50] },
+  { ko:"글렌파클라스 21년", d:"글렌파클라스", k:["glenfarclas21","글렌파클라스21"], a:[5,17] },
+  { ko:"오반 14년", d:"오반", k:["oban14","오반14"], a:[6,34] },
+  { ko:"클라이넬리시 14년", d:"클라이넬리시", k:["clynelish14","클라이넬리시14"], a:[6,12,21,33] },
+  { ko:"아란 10년", d:"아란", k:["arran10","아란10"], a:[6,7,10,12] },
+  { ko:"오켄토션 아메리칸 오크", d:"오켄토션", k:["auchentoshanamericanoak","오켄토션아메리칸오크"], a:[7,13] },
+  { ko:"하쿠슈 12년", d:"하쿠슈", k:["hakushu12","하쿠슈12"], a:[7,10,11,13,16,34] },
+  { ko:"브룩라디 클래식 라디", d:"브룩라디", k:["bruichladdichclassicladdie","브룩라디클래식라디"], a:[7,13,16] },
+  { ko:"카발란 솔리스트 엑스버번", d:"카발란", k:["kavalansolistexbourbon","카발란솔리스트엑스버번"], a:[8,25] },
+  { ko:"글렌리벳 15년", d:"글렌리벳", k:["glenlivet15","글렌리벳15"], a:[8] },
+  { ko:"야마자키 12년", d:"야마자키", k:["yamazaki12","야마자키12"], a:[8,14,28,29] },
+  { ko:"맥캘란 12년 (셰리오크 · 더블캐스크)", d:"맥캘란", k:["macallan12","맥캘란12"], a:[9,15,20,22,24] },
+  { ko:"글렌드로낙 12년", d:"글렌드로낙", k:["glendronach12","글렌드로낙12"], a:[9,15,24] },
+  { ko:"아벨라워 아부나흐", d:"아벨라워", k:["aberlourabunadh","아벨라워아부나흐"], a:[9,17,19,22,27] },
+  { ko:"글렌파클라스 15년", d:"글렌파클라스", k:["glenfarclas15","글렌파클라스15"], a:[9,22,24,35] },
+  { ko:"달모어 15년", d:"달모어", k:["dalmore15","달모어15"], a:[9,22,27,35,36] },
+  { ko:"글렌알라키 12년", d:"글렌알라키", k:["glenallachie12","글렌알라키12"], a:[9] },
+  { ko:"카발란 클래식", d:"카발란", k:["kavalanclassic","카발란클래식"], a:[11,29] },
+  { ko:"스페이번 10년", d:"스페이번", k:["speyburn10","스페이번10"], a:[12] },
+  { ko:"로크로몬드 12년", d:"로크로몬드", k:["lochlomond12","로크로몬드12"], a:[13] },
+  { ko:"발베니 카리비안 캐스크 14년", d:"발베니", k:["balvenie14","발베니14"], a:[14,25] },
+  { ko:"글렌리벳 18년", d:"글렌리벳", k:["glenlivet18","글렌리벳18"], a:[14,23] },
+  { ko:"글렌모렌지 라산타", d:"글렌모렌지", k:["glenmorangielasanta","글렌모렌지라산타"], a:[15,31] },
+  { ko:"글렌알라키 15년", d:"글렌알라키", k:["glenallachie15","글렌알라키15"], a:[15,17,22] },
+  { ko:"올드풀트니 12년", d:"올드풀트니", k:["oldpulteney12","올드풀트니12"], a:[16,32,34,49,50] },
+  { ko:"글렌드로낙 15년 리바이벌", d:"글렌드로낙", k:["glendronach15","글렌드로낙15"], a:[17,22] },
+  { ko:"달모어 18년", d:"달모어", k:["dalmore18","달모어18"], a:[17,19,38,41,45] },
+  { ko:"글렌드로낙 21년", d:"글렌드로낙", k:["glendronach21","글렌드로낙21"], a:[18,45] },
+  { ko:"글렌파클라스 25년", d:"글렌파클라스", k:["glenfarclas25","글렌파클라스25"], a:[18,19,38] },
+  { ko:"발베니 21년 포트우드", d:"발베니", k:["balvenie21","발베니21"], a:[18,24] },
+  { ko:"부나하벤 12년", d:"부나하벤", k:["bunnahabhain12","부나하벤12"], a:[19,22,50] },
+  { ko:"글렌알라키 18년", d:"글렌알라키", k:["glenallachie18","글렌알라키18"], a:[19] },
+  { ko:"놉크릭 9년", d:"놉크릭", k:["knobcreek9","놉크릭9"], a:[20,25,29,42] },
+  { ko:"우드포드 리저브", d:"우드포드", k:["woodfordreserve","우드포드리저브"], a:[20,29,31,35,42] },
+  { ko:"글렌모렌지 18년", d:"글렌모렌지", k:["glenmorangie18","글렌모렌지18"], a:[20,42] },
+  { ko:"스프링뱅크 10년", d:"스프링뱅크", k:["springbank10","스프링뱅크10"], a:[21,30,33,37,43,50] },
+  { ko:"레드브레스트 12년", d:"레드브레스트", k:["redbreast12","레드브레스트12"], a:[21,30,32] },
+  { ko:"타무어 12년", d:"타무어", k:["tamdhu12","타무어12"], a:[22] },
+  { ko:"에드라두어 10년", d:"에드라두어", k:["edradour10","에드라두어10"], a:[22] },
+  { ko:"글렌고인 18년", d:"글렌고인", k:["glengoyne18","글렌고인18"], a:[22] },
+  { ko:"글렌파클라스 12년", d:"글렌파클라스", k:["glenfarclas12","글렌파클라스12"], a:[23,43] },
+  { ko:"메이커스 마크", d:"메이커스", k:["makersmark","메이커스마크"], a:[25,26,29] },
+  { ko:"아란 쿼터캐스크", d:"아란", k:["arranquartercask","아란쿼터캐스크"], a:[25] },
+  { ko:"버팔로 트레이스", d:"버팔로", k:["buffalotrace","버팔로트레이스"], a:[26,29] },
+  { ko:"조니워커 블랙라벨", d:"조니워커", k:["johnniewalkerblack","조니워커블랙라벨"], a:[26] },
+  { ko:"몽키숄더", d:"몽키숄더", k:["monkeyshoulder","몽키숄더"], a:[26,40,43] },
+  { ko:"라가불린 16년", d:"라가불린", k:["lagavulin16","라가불린16"], a:[27,30,37,38,41,45,46,47,48,51,53] },
+  { ko:"와일드터키 101", d:"와일드터키", k:["wildturkey101","와일드터키101"], a:[31,36] },
+  { ko:"글렌모렌지 시그넷", d:"글렌모렌지", k:["glenmorangiesignet","글렌모렌지시그넷"], a:[32,36] },
+  { ko:"아드벡 10년", d:"아드벡", k:["ardbeg10","아드벡10"], a:[33,38,39,47,48,49,51,53] },
+  { ko:"글렌기어리 12년", d:"글렌기어리", k:["glengarioch12","글렌기어리12"], a:[33,43] },
+  { ko:"불렛 라이", d:"불렛", k:["bulleitrye","불렛라이"], a:[36,37] },
+  { ko:"와일드터키 라이", d:"와일드터키", k:["wildturkeyrye","와일드터키라이"], a:[37] },
+  { ko:"요이치 싱글몰트", d:"요이치", k:["yoichisinglemalt","요이치싱글몰트"], a:[37,47] },
+  { ko:"보모어 12년", d:"보모어", k:["bowmore12","보모어12"], a:[39,47,51] },
+  { ko:"라프로익 10년", d:"라프로익", k:["laphroaig10","라프로익10"], a:[39,47,48,49,51,53] },
+  { ko:"벤리악 스모키 10년", d:"벤리악", k:["벤리악스모키10","benriachsmoky10"], a:[39,48] },
+  { ko:"벤리악 10년", d:"벤리악", k:["benriach10","벤리악10"], a:[43] },
+  { ko:"탈리스커 18년", d:"탈리스커", k:["talisker18","탈리스커18"], a:[45] },
+  { ko:"아드벡 우가달", d:"아드벡", k:["ardbeguigeadail","아드벡우가달"], a:[46] },
+  { ko:"보모어 15년", d:"보모어", k:["bowmore15","보모어15"], a:[46] },
+  { ko:"칼일라 12년", d:"칼일라", k:["caolila12","칼일라12"], a:[47,48,49,50,52,53] },
+  { ko:"킬호만 마키어베이", d:"킬호만", k:["kilchomanmachirbay","킬호만마키어베이"], a:[47,48] },
+  { ko:"조니워커 더블블랙", d:"조니워커", k:["johnniewalkerdoubleblack","조니워커더블블랙"], a:[47] },
+  { ko:"옥토모어", d:"옥토모어", k:["octomore","옥토모어"], a:[48,52,53] },
+  { ko:"포트샬롯 10년", d:"포트샬롯", k:["portcharlotte10","포트샬롯10"], a:[48,51,53] },
+  { ko:"부나하벤 스타오루아", d:"부나하벤", k:["bunnahabhainstiuireadair","부나하벤스타오루아"], a:[49] },
+  { ko:"라프로익 쿼터캐스크", d:"라프로익", k:["laphroaigquartercask","라프로익쿼터캐스크"], a:[52] },
+  { ko:"아드벡 코리브레칸", d:"아드벡", k:["ardbegcorryvreckan","아드벡코리브레칸"], a:[52] },
+  { ko:"맥캘란 (옛 셰리 캐스크)", d:"맥캘란", k:["macallan","맥캘란"], a:[54] },
+  { ko:"글렌파클라스 (옛 셰리 캐스크)", d:"글렌파클라스", k:["glenfarclas","글렌파클라스"], a:[54] }
+];
+
+/* ---------- 상태 ---------- */
+var S = null;
+var CFG = { config:{
+  // ▼ 복원 프로젝트(taxmanager-6ed88-restore) 연결 설정 — TaxManager 에 넣은 것과 같은 값 네 칸을 붙여넣습니다.
+  //   이 앱은 GitHub Pages 에서 열리므로 인증 주소는 복원 프로젝트의 기본 주소를 쓴다(로그인은 팝업 방식).
+  apiKey: "AIzaSyBwQBpysy8icqMZpKDSijWqW3AjYBO9oAc",
+  authDomain: "taxmanager-6ed88-restore.firebaseapp.com",
+  databaseURL: "https://taxmanager-6ed88-restore-default-rtdb.firebaseio.com",
+  projectId: "taxmanager-6ed88-restore",
+  storageBucket: "taxmanager-6ed88-restore.firebasestorage.app",
+  messagingSenderId: "301090618231",
+  appId: "1:301090618231:web:cb889a656304d935fa3f72"
+}, root:"hobby/collection", auth:"google" };
+var UI = { cat:"lp", filter:"owned", sort:"name", desc:false, q:"", period:"", open:{}, openItem:{}, groupBy:null };
+var FB = { app:null, db:null, ref:null, infoRef:null, ready:false, online:false, applying:false, lastSig:null };
+var SYNC = { state:"off", msg:"" };
+
+/* ---------- 화면 밝기 ---------- */
+function barColor(t){ return t === "light" ? "#f7f3ec" : "#17130f"; }
+function theme(){
+  try{
+    var v = localStorage.getItem(THEME_KEY);
+    if(v === "dark" || v === "light") return v;
+  }catch(e){}
+  return THEME_DEF;
+}
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  var m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute("content", barColor(t));
+}
+function setTheme(t){
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+  applyTheme(t);
+}
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function now(){ return Date.now(); }
+/* 삭제 기록 시각은 지우려는 항목의 수정시각보다 항상 뒤여야 한다.
+   (기기 간 시계가 어긋나 있어도 삭제가 편집에 밀리지 않도록) */
+function tombTime(x){ return Math.max(now(), (Number(x && x.u) || 0) + 1); }
+
+function seedItems(){
+  return LP_SEED.map(function(r,i){
+    return {
+      id:"lp"+i, cat:"lp", status:"wish", prio:r[5], qty:1, u:0,
+      estLo:r[6], estHi:r[7], price:null, date:"", shop:"", memo:r[8],
+      f:{ artist:r[0], title:r[1], year:r[2], track:r[3], fit:r[4], press:"미확인" }
+    };
+  });
+}
+/** 기본 카테고리 정의가 새로워졌으면 들여온다.
+ *  기기에 저장된 상태만 쓰면 앱을 고쳐도 옛 정의가 그대로 남는다.
+ *  사용자가 직접 고친 카테고리는 u가 더 커서 밀리지 않는다. */
+function upgradeBuiltins(){
+  if(!S || !S.cats) return;
+  S.tomb = S.tomb || {};
+  DEFAULT_CATS.forEach(function(d){
+    var du = Number(d.u) || 0, at = -1;
+    for(var i=0;i<S.cats.length;i++){ if(S.cats[i].id === d.id){ at = i; break; } }
+    if(at < 0){
+      if(!(S.tomb[d.id] && S.tomb[d.id] >= du)) S.cats.push(JSON.parse(JSON.stringify(d)));
+    } else if(S.cats[at].custom){
+      // 손수 고친 카테고리는 건드리지 않는다. 기본 정의로 되돌리면 공들여 바꾼 게 사라진다.
+    } else if(du > (Number(S.cats[at].u) || 0)){
+      // 사용자가 바꿔 둔 탭 순서는 그대로 둔다
+      var keepOrd = S.cats[at].ord;
+      S.cats[at] = JSON.parse(JSON.stringify(d));
+      if(keepOrd != null) S.cats[at].ord = keepOrd;
+    }
+  });
+}
+
+/* 탭 기본 순서를 바꿨을 때 한 번만 다시 매긴다.
+ *  ord 는 사용자가 손으로 바꾼 것일 수 있어 upgradeBuiltins() 가 지킨다.
+ *  그래서 DEFAULT_CATS 의 ord 만 고치면 이미 쓰던 기기에는 영원히 안 들어간다.
+ *  기본 순서를 바꾸기로 했으면 이 번호를 올려라. 기기마다 딱 한 번 적용된다.
+ *  "몇 번까지 적용했는지" 는 S 가 아니라 기기에 따로 적는다. S 에 넣으면
+ *  mergeState 가 cats·items·tomb 만 돌려주면서 지워 버려 매번 다시 적용된다. */
+var ORD_V = 2;
+function ordSeen(){
+  try{ return Number(localStorage.getItem(OKEY)) || 0; }catch(e){ return ORD_V; }
+}
+function applyDefaultOrder(){
+  if(!S || !S.cats) return;
+  if(ordSeen() >= ORD_V) return;
+  try{ localStorage.setItem(OKEY, String(ORD_V)); }catch(e){}
+  DEFAULT_CATS.forEach(function(d){
+    S.cats.forEach(function(c){
+      if(c.id === d.id && c.ord !== d.ord){ c.ord = d.ord; c.u = now(); }
+    });
+  });
+  sortCats();
+}
+function sortCats(){
+  if(S && S.cats) S.cats.sort(function(x,y){
+    return (x.ord==null?99:x.ord) - (y.ord==null?99:y.ord);
+  });
+}
+
+function freshState(){
+  // DEFAULT_CATS 의 적힌 차례와 ord 는 다를 수 있다. 화면에 나가는 차례는 ord 다.
+  var cats = JSON.parse(JSON.stringify(DEFAULT_CATS));
+  cats.sort(function(x,y){ return (x.ord==null?99:x.ord) - (y.ord==null?99:y.ord); });
+  return { v:3, cats:cats, items: seedItems(), tomb:{} };
+}
+
+function load(){
+  try{
+    var raw = localStorage.getItem(LKEY);
+    if(raw){
+      var d = JSON.parse(raw);
+      if(d && d.cats && d.items){ S = d; S.tomb = S.tomb || {}; }
+    }
+  }catch(e){}
+  if(!S) S = freshState();
+  upgradeBuiltins();
+  applyDefaultOrder();
+  sortCats();
+  try{
+    var c = JSON.parse(localStorage.getItem(CKEY) || "null");
+    if(c && c.config){
+      // 익명 인증만 있던 시절의 설정을 이어받는다
+      if(!c.auth) c.auth = c.anon ? "anon" : "none";
+      CFG = c;
+    }
+  }catch(e){}
+  saveLocal();
+}
+function saveLocal(){
+  try{ localStorage.setItem(LKEY, JSON.stringify(S)); }
+  catch(e){ toast("기기 저장소에 쓸 수 없습니다"); }
+}
+function saveCfg(){ try{ localStorage.setItem(CKEY, JSON.stringify(CFG)); }catch(e){} }
+
+/** 데이터 변경 시 호출 — 로컬 저장 후 Firebase 반영 */
+function save(){ saveLocal(); pushToCloud(); }
+
+/* ---------- 유틸 ---------- */
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+  });
+}
+function won(n){
+  if(n==null || n==="" || isNaN(n)) return "-";
+  return "₩" + Number(n).toLocaleString("ko-KR");
+}
+function cat(id){
+  for(var i=0;i<S.cats.length;i++){ if(S.cats[i].id===id) return S.cats[i]; }
+  return S.cats[0];
+}
+function itemsOf(id){ return S.items.filter(function(x){ return x.cat===id; }); }
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+}
+var PRIO = {1:"1순위 · 최우선", 2:"2순위 · 확장", 3:"3순위 · 완성"};
+var STATUS_LABEL = { wish:"위시", owned:"보유", gone:"소비", tasted:"시음" };
+/* 사유 "소비" 는 상태 이름과 겹쳐서 "음용" 으로 바꿨다. 이미 적어 둔 값은
+   그대로 두고 보여 줄 때만 옮긴다 — 기록을 한꺼번에 뜯어고칠 일이 아니다. */
+function whyLabel(v){ return norm(v) === "소비" ? "음용" : norm(v); }
+
+/* 보기에는 똑같은데 글자로는 다른 값을 흡수한다.
+   맥에서 넣은 한글은 자모가 갈라진 꼴(NFD)로 저장되기도 한다. "야마자키" 가
+   화면에서는 폰에서 친 "야마자키" 와 똑같이 그려지지만 문자열로는 다른 값이라
+   indexOf 로 찾지 못한다. 그래서 증류소 이름이 제품명에 들어 있어도 못 가렸다.
+   폭 없는 문자와 겹친 공백도 같이 걷어낸다 — 붙여넣기로 딸려 들어온다. */
+function norm(s){
+  s = String(s == null ? "" : s);
+  try{ s = s.normalize("NFC"); }catch(e){}
+  return s.replace(/[\u200b-\u200f\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim();
+}
+function normKey(s){ return norm(s).toLowerCase(); }
+
+function fieldOf(c, k){
+  var out = null;
+  (c.fields || []).forEach(function(f){ if(f.k === k) out = f; });
+  return out;
+}
+/** 별점을 별로 그린다. 숫자보다 눈에 빨리 들어온다. */
+function starText(n){
+  n = Math.max(0, Math.min(5, Number(n) || 0));
+  return n ? "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) : "";
+}
+function titleOf(it){ var c = cat(it.cat); return (it.f && it.f[c.titleKey]) || "(제목 없음)"; }
+function subOf(it){ var c = cat(it.cat); return (it.f && it.f[c.subKey]) || ""; }
+
+/* 목록 한 줄에 부제와 제목을 함께 적는다. 음반은 "이문세 : 4집",
+   위스키는 "하쿠슈 18년" 처럼 읽히도록 카테고리별로 잇는 말을 달리한다. */
+var ROW_JOIN = { lp:" : ", whisky:" " };
+function rowTitle(it){
+  var s = norm(subOf(it)), t = norm(titleOf(it));
+  if(!s) return t;
+  // 제품명에 이미 증류소·아티스트 이름이 들어 있으면 되풀이하지 않는다.
+  // "하쿠슈" + "하쿠슈 18년" → "하쿠슈 18년"
+  // 견주기 전에 반드시 normKey() 를 거쳐야 한다. 그냥 indexOf 로 보면
+  // 보기에 똑같은 두 값이 안 걸려 "야마자키 야마자키 DR" 로 나온다.
+  if(s.length >= 2 && normKey(t).indexOf(normKey(s)) >= 0) return t;
+  return s + (ROW_JOIN[it.cat] || " : ") + t;
+}
+
+/* ---------- 기간 ----------
+   산 날(구입일)과 마신 날은 같은 `date` 칸에 들어간다. 그래서 기간 하나로
+   취득과 시음을 함께 볼 수 있다. 날짜가 없는 것(아직 안 산 위시)은
+   기간을 고르면 빠진다 — "그 사이에 있었던 일" 을 보는 화면이기 때문이다. */
+var PERIODS = [
+  { k:"",   l:"전체 기간" },
+  { k:"m",  l:"이번 달" },
+  { k:"m3", l:"최근 3개월" },
+  { k:"y",  l:"올해" },
+  { k:"y1", l:"작년" }
+];
+function periodRange(k){
+  if(!k) return null;
+  var d = new Date(), y = d.getFullYear(), p2 = function(n){ return (n<10?"0":"")+n; };
+  if(k === "y")  return [y+"-01-01", y+"-12-31"];
+  if(k === "y1") return [(y-1)+"-01-01", (y-1)+"-12-31"];
+  if(k === "m")  return [y+"-"+p2(d.getMonth()+1)+"-01", y+"-"+p2(d.getMonth()+1)+"-31"];
+  if(k === "m3"){
+    var from = new Date(d.getFullYear(), d.getMonth()-2, 1);
+    return [from.getFullYear()+"-"+p2(from.getMonth()+1)+"-01",
+            y+"-"+p2(d.getMonth()+1)+"-31"];
+  }
+  return null;
+}
+function inPeriod(it){
+  var r = periodRange(UI.period);
+  if(!r) return true;
+  var d = String(it.date || "");
+  return d >= r[0] && d <= r[1];
+}
+
+/* ---------- 정렬 ----------
+   무엇으로 견줄지(UI.sort)와 어느 방향인지(UI.desc)를 따로 둔다.
+   예전에는 "가격 높은순 / 가격 낮은순" 처럼 방향까지 한 칸에 넣었다. 그러면
+   견줄 것이 늘 때마다 선택지가 두 배로 불어나고, 구입일 오래된순 같은 조합은
+   빠져 있게 된다. 방향은 내림차순이 기본이다. */
+/* desc 는 그 항목을 골랐을 때의 기본 방향이다.
+   값은 큰 것부터가 낫고 이름은 ㄱ부터가 낫다. 하나로 못 박으면 한쪽이 늘 거꾸로다. */
+var SORTS = [
+  { k:"name",  l:"이름",     desc:false },
+  { k:"price", l:"가격",     desc:true  },
+  { k:"date",  l:"구입일",   desc:true  },
+  { k:"prio",  l:"우선순위", desc:true  }
+];
+function sortDef(k){
+  for(var i=0;i<SORTS.length;i++){ if(SORTS[i].k === k) return SORTS[i]; }
+  return SORTS[0];
+}
+/** 오름차순 기준으로 견준다. 방향은 부르는 쪽에서 뒤집는다.
+ *  우선순위는 숫자가 작을수록 급한 것이라 부호를 거꾸로 둔다 —
+ *  그래야 "내림차순 = 급한 것부터" 로 읽힌다. */
+function cmpBy(a, b){
+  if(UI.sort === "name")  return titleOf(a).localeCompare(titleOf(b), "ko");
+  if(UI.sort === "price") return (Number(a.price) || estMid(a)) - (Number(b.price) || estMid(b));
+  if(UI.sort === "date")  return String(a.date||"").localeCompare(String(b.date||""));
+  return (Number(b.prio) || 9) - (Number(a.prio) || 9);
+}
+
+/* 같은 이름이라도 캐스크·에디션·출시년도가 다르면 다른 술이다.
+   variantKeys 가 그 구분 기준이고, 값이 하나라도 다르면 따로 센다. */
+function variantBits(it){
+  var c = cat(it.cat), out = [];
+  (c.variantKeys || []).forEach(function(k){
+    var v = norm(it.f && it.f[k]);
+    if(v) out.push(v);
+  });
+  return out;
+}
+
+/* 같은 제품을 여러 번 산 것은 한 줄로 묶는다.
+   "하쿠슈 18년 · 보유 2병" 으로 보이고, 펴면 각각 언제 어디서 얼마에 샀는지 나온다.
+
+   **묶는 기준은 제품명 하나다.** 증류소나 캐스크·출시년도까지 넣어 봤더니
+   "히비키 블로섬 하모니" 가 2022·2023 으로, "에센스 오브 산토리" 가 증류소마다
+   따로 서서 같은 라인이 목록에서 흩어졌다. 다른 점은 펼친 기록에 적는다. */
+function productKey(it){
+  // normKey 로 견줘야 같은 술이 저장된 꼴 차이만으로 두 줄로 갈라지지 않는다.
+  return it.status + "|" + normKey(titleOf(it));
+}
+/** 이 한 병(잔)이 같은 이름의 다른 것들과 무엇이 다른지 — 증류소·숙성연수·캐스크·출시년도… */
+function specBits(it){
+  var sub = norm(subOf(it)), out = [];
+  if(sub && normKey(titleOf(it)).indexOf(normKey(sub)) < 0) out.push(sub);
+  return out.concat(variantBits(it));
+}
+/** 펼친 구입 기록의 차례. 배치넘버가 있으면 번호순이 가장 읽기 좋다 —
+ *  6 · 8 · 9 · 12 · 7 처럼 섞여 있으면 어디까지 있는지 눈으로 못 센다.
+ *  숫자로 읽히면 숫자로, 아니면 글자순. 안 적은 것은 뒤로 보낸다. */
+function recOrder(a, b){
+  var c = cat(a.cat);
+  var keys = (c.markKeys || []).concat(c.variantKeys || []);
+  for(var i=0;i<keys.length;i++){
+    var va = norm(a.f && a.f[keys[i]]), vb = norm(b.f && b.f[keys[i]]);
+    if(va === vb) continue;
+    if(!va) return 1;
+    if(!vb) return -1;
+    var na = Number(va), nb = Number(vb);
+    if(va !== "" && vb !== "" && !isNaN(na) && !isNaN(nb)) return na - nb;
+    return va.localeCompare(vb, "ko");
+  }
+  return String(a.date||"").localeCompare(String(b.date||""));
+}
+function productsOf(list){
+  var map = {}, order = [];
+  list.forEach(function(it){
+    var k = productKey(it);
+    if(!map[k]){ map[k] = { key:k, items:[] }; order.push(k); }
+    map[k].items.push(it);
+  });
+  var out = order.map(function(k){
+    map[k].items.sort(recOrder);
+    return map[k];
+  });
+  return sortProducts(out);
+}
+
+/** 묶음 안의 줄 차례. 낱개가 아니라 묶인 제품 단위로 견뎌야 한다 —
+ *  값으로 견줄 때 첫 병 값만 보면 두 병 합쳐 더 비싼 것이 뒤로 밀린다.
+ *  마지막은 늘 이름순이다. 같은 값이 여럿이면 볼 때마다 순서가 흔들리면 안 된다. */
+function sortProducts(prods){
+  function nameOf(p){ return normKey(titleOf(p.items[0])); }
+  function val(p){
+    if(UI.sort === "price"){
+      return p.items.reduce(function(a,x){
+        var q = Number(x.qty)||1;
+        return a + (x.status === "wish" ? estMid(x)*q : (Number(x.price)||0)*q);
+      }, 0);
+    }
+    if(UI.sort === "date") return p.items.map(function(x){ return String(x.date||""); }).sort().pop() || "";
+    if(UI.sort === "prio") return -Math.min.apply(null, p.items.map(function(x){ return Number(x.prio)||9; }));
+    return null;                                   // 이름은 아래에서 따로 견준다
+  }
+  return prods.sort(function(a,b){
+    var va = val(a), vb = val(b);
+    if(va !== null && va !== vb) return UI.desc ? (va < vb ? 1 : -1) : (va < vb ? -1 : 1);
+    var d = nameOf(a).localeCompare(nameOf(b), "ko");
+    return UI.sort === "name" && UI.desc ? -d : d;
+  });
+}
+
+/** 탭 순서 바꾸기. ord 를 다시 매기고 u 를 올려 다른 기기에도 전한다. */
+function moveCat(id, dir){
+  var list = S.cats.slice().sort(function(a,b){
+    return (a.ord==null?99:a.ord) - (b.ord==null?99:b.ord);
+  });
+  var i = -1;
+  for(var k=0;k<list.length;k++){ if(list[k].id === id){ i = k; break; } }
+  var j = i + dir;
+  if(i < 0 || j < 0 || j >= list.length) return;
+  var t = list[i]; list[i] = list[j]; list[j] = t;
+  list.forEach(function(c, n){ if(c.ord !== n){ c.ord = n; c.u = now(); } });
+  S.cats = list;
+  save(); render(); sheetOrder();
+}
+
+/** 한 제품의 모든 구입 기록을 함께 보유/위시로 옮긴다. */
+function toggleProduct(ids){
+  var list = String(ids).split(",").map(findItem).filter(Boolean);
+  if(!list.length) return;
+  var toWish = list[0].status === "owned";
+  list.forEach(function(it){
+    it.status = toWish ? "wish" : "owned";
+    if(!toWish && !it.date) it.date = new Date().toISOString().slice(0,10);
+    it.u = now();
+  });
+  // render() 여야 한다. renderView() 만 하면 탭 숫자가 그대로 남아
+  // 탭은 "위스키(4)", 칩은 "보유 3병" 이 되어 한 화면에 숫자가 둘이 된다.
+  save(); render();
+  if(toWish) toast("위시리스트로 되돌렸습니다");
+  else if(list.length === 1) sheetItem(list[0].id, true);
+  else toast("보유로 표시했습니다");
+}
+function estMid(it){
+  if(it.estLo && it.estHi) return Math.round((Number(it.estLo)+Number(it.estHi))/2);
+  if(it.estLo) return Number(it.estLo);
+  if(it.estHi) return Number(it.estHi);
+  return 0;
+}
+/** Firebase 는 undefined 를 거부하므로 제거하고, 키 순서를 정규화 */
+function clean(o){
+  if(o === null || o === undefined) return null;
+  if(Array.isArray(o)) return o.map(clean);
+  if(typeof o !== "object") return o;
+  var out = {};
+  Object.keys(o).sort().forEach(function(k){
+    if(o[k] === undefined) return;
+    out[k] = clean(o[k]);
+  });
+  return out;
+}
+/** 상태를 id 기준 맵으로 정규화 — 배열 순서에 영향받지 않는 비교용 */
+function canonState(s){
+  var o = { cats:{}, items:{}, tomb:{} };
+  (s.cats||[]).forEach(function(c){ if(c && c.id) o.cats[c.id] = c; });
+  (s.items||[]).forEach(function(i){ if(i && i.id) o.items[i.id] = i; });
+  o.tomb = s.tomb || {};
+  return JSON.stringify(clean(o));
+}
+function sameState(a,b){ return canonState(a) === canonState(b); }
+
+/* =========================================================
+   병합
+   ========================================================= */
+function mergeState(a, b){
+  if(!b) return a;
+  if(!a) return b;
+
+  var tomb = {};
+  [a.tomb||{}, b.tomb||{}].forEach(function(t){
+    Object.keys(t).forEach(function(id){ tomb[id] = Math.max(tomb[id]||0, Number(t[id])||0); });
+  });
+
+  function pick(listA, listB){
+    var m = {};
+    (listA||[]).concat(listB||[]).forEach(function(x){
+      if(!x || !x.id) return;
+      var cur = m[x.id];
+      if(!cur || (Number(x.u)||0) >= (Number(cur.u)||0)) m[x.id] = x;
+    });
+    var out = [];
+    Object.keys(m).forEach(function(id){
+      var x = m[id];
+      if(tomb[id] && tomb[id] >= (Number(x.u)||0)) return;
+      out.push(x);
+    });
+    return out;
+  }
+
+  var cats = pick(a.cats, b.cats);
+  if(!cats.length) cats = JSON.parse(JSON.stringify(DEFAULT_CATS));
+  cats.sort(function(x,y){ return (x.ord==null?99:x.ord) - (y.ord==null?99:y.ord); });
+
+  var ok = {};
+  cats.forEach(function(c){ ok[c.id] = 1; });
+  var items = pick(a.items, b.items).filter(function(x){ return ok[x.cat]; });
+
+  return { v:3, cats:cats, items:items, tomb:tomb };
+}
+
+/* =========================================================
+   Firebase Realtime Database
+   ========================================================= */
+/* =========================================================
+   사진 — 목록에 작게, 눌러서 크게
+
+   **사진은 본체(CFG.root) 안에 두지 않는다.** attach() 가 그 마디에
+   on("value") 를 걸어 놓아서, 안에 넣으면 무엇 하나 고칠 때마다 사진 전부를
+   다시 내려받는다. 174병에 한 장씩만 붙어도 매번 수 MB다.
+   그래서 옆 마디(hobby/photos)에 한 장씩 따로 두고 필요할 때만 꺼낸다.
+   항목에는 사진 번호(ph)만 적는다.
+
+   한 장은 목록용(t, 작게)과 확대용(f, 크게) 두 벌로 줄여 둔다.
+   원본 3MB 를 그대로 두면 목록이 못 뜬다.
+   ========================================================= */
+var PH_T = 132, PH_F = 1280;     // 목록용 · 확대용 긴 변 픽셀
+var PHMEM = {}, PHWAIT = {};     // 이번에 켠 동안 · 받아오는 중
+
+function photoPath(){
+  var r = String(CFG.root || "hobby/collection").replace(/\/+$/, "");
+  var i = r.lastIndexOf("/");
+  return (i > 0 ? r.slice(0, i) : r) + "/photos";
+}
+
+/* 기기에 남겨 둔다. localStorage 는 5MB뿐이라 사진 몇 장에 본체까지 같이 날아간다. */
+var PHDB = null;
+function phOpen(){
+  if(PHDB) return PHDB;
+  PHDB = new Promise(function(res){
+    try{
+      var rq = indexedDB.open("hobby-photos", 1);
+      rq.onupgradeneeded = function(){ rq.result.createObjectStore("ph"); };
+      rq.onsuccess = function(){ res(rq.result); };
+      rq.onerror   = function(){ res(null); };
+    }catch(e){ res(null); }
+  });
+  return PHDB;
+}
+function phStore(mode, fn){
+  return phOpen().then(function(db){
+    if(!db) return null;
+    return new Promise(function(res){
+      try{
+        var rq = fn(db.transaction("ph", mode).objectStore("ph"));
+        rq.onsuccess = function(){ res(rq.result == null ? true : rq.result); };
+        rq.onerror   = function(){ res(null); };
+      }catch(e){ res(null); }
+    });
+  }).catch(function(){ return null; });
+}
+function phLocal(id){ return phStore("readonly",  function(st){ return st.get(id); }); }
+function phLocalPut(id, r){ return phStore("readwrite", function(st){ return st.put(r, id); }); }
+function phLocalDel(id){ return phStore("readwrite", function(st){ return st.delete(id); }); }
+
+function phCloudRef(id){
+  if(!cloudReady() || !FB.db) return null;
+  try{ return FB.db.ref(photoPath() + "/" + id); }catch(e){ return null; }
+}
+
+/** 사진 한 장을 가져온다. 이번에 켠 동안 → 기기 → 클라우드 차례. */
+function phGet(id){
+  if(!id) return Promise.resolve(null);
+  if(PHMEM[id]) return Promise.resolve(PHMEM[id]);
+  if(PHWAIT[id]) return PHWAIT[id];
+  PHWAIT[id] = phLocal(id).then(function(rec){
+    if(rec && rec.t) return rec;
+    var ref = phCloudRef(id);
+    if(!ref) return null;
+    return ref.once("value").then(function(sn){
+      var r = sn.val();
+      if(r && r.t) phLocalPut(id, r);
+      return r && r.t ? r : null;
+    }).catch(function(){ return null; });
+  }).then(function(rec){
+    if(rec) PHMEM[id] = rec;
+    delete PHWAIT[id];
+    return rec;
+  });
+  return PHWAIT[id];
+}
+
+function phPut(id, rec){
+  PHMEM[id] = rec;
+  var ref = phCloudRef(id);
+  if(!ref){
+    // 비행기 모드나 연결 전에 찍을 수 있다. 올려야 한다고 적어 두고 나중에 보낸다.
+    // 적어 두지 않으면 그 사진은 다른 기기에서 영영 안 보인다.
+    phLocalPut(id, { t:rec.t, f:rec.f, u:rec.u, pend:1 });
+    return;
+  }
+  phLocalPut(id, rec);
+  ref.set({ t:rec.t, f:rec.f, u:rec.u }).catch(function(err){
+    phLocalPut(id, { t:rec.t, f:rec.f, u:rec.u, pend:1 });
+    toast("사진은 이 기기에만 남았습니다 — 연결되면 올립니다");
+  });
+}
+
+/** 못 올린 사진을 뒤늦게 올린다. 연결된 다음에 부른다. */
+function phFlush(){
+  if(!cloudReady() || !FB.db) return;
+  phOpen().then(function(db){
+    if(!db) return;
+    try{
+      var st = db.transaction("ph", "readonly").objectStore("ph");
+      var kq = st.getAllKeys ? st.getAllKeys() : null;
+      if(!kq) return;
+      kq.onsuccess = function(){
+        (kq.result || []).forEach(function(id){
+          phLocal(id).then(function(rec){
+            if(!rec || !rec.pend) return;
+            var ref = phCloudRef(id);
+            if(!ref) return;
+            ref.set({ t:rec.t, f:rec.f, u:rec.u }).then(function(){
+              phLocalPut(id, { t:rec.t, f:rec.f, u:rec.u });
+            }).catch(function(){});
+          });
+        });
+      };
+    }catch(e){}
+  });
+}
+
+/** 아무 항목도 안 쓰는 사진만 지운다. 일부 소비로 기록이 쪼개지면
+ *  두 기록이 같은 사진을 가리키므로, 세어 보지 않고 지우면 남은 쪽이 빈다. */
+function phDropUnused(id){
+  if(!id) return;
+  for(var i = 0; i < S.items.length; i++){ if(S.items[i].ph === id) return; }
+  delete PHMEM[id];
+  phLocalDel(id);
+  var ref = phCloudRef(id);
+  if(ref) ref.remove().catch(function(){});
+}
+
+/** 고른 사진을 줄인다. 아이폰 사진 한 장이 3~5MB라 그대로는 쓸 수 없다. */
+function shrink(file, maxPx, q){
+  return new Promise(function(res, rej){
+    var fr = new FileReader();
+    fr.onerror = function(){ rej(new Error("사진을 읽지 못했습니다")); };
+    fr.onload = function(){
+      var img = new Image();
+      img.onerror = function(){ rej(new Error("사진 형식을 알 수 없습니다")); };
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var sc = Math.min(1, maxPx / Math.max(w, h));
+          var cv = document.createElement("canvas");
+          cv.width  = Math.max(1, Math.round(w * sc));
+          cv.height = Math.max(1, Math.round(h * sc));
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          res(cv.toDataURL("image/jpeg", q));
+        }catch(e){ rej(new Error("사진을 줄이지 못했습니다")); }
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function shrinkBoth(file){
+  return Promise.all([shrink(file, PH_T, 0.62), shrink(file, PH_F, 0.78)])
+    .then(function(r){ return { t:r[0], f:r[1], u:now() }; });
+}
+
+/** 목록에 사진을 채워 넣는다. 그릴 때 같이 넣으면 클라우드에서 받아오는 동안
+ *  목록 전체가 멈춘다. 자리를 먼저 그리고 도착하는 대로 끼운다. */
+function fillThumbs(){
+  [].forEach.call(document.querySelectorAll("[data-ph]"), function(b){
+    if(b.getAttribute("data-filled")) return;
+    var id = b.getAttribute("data-ph");
+    phGet(id).then(function(rec){
+      // 그 사이 목록을 다시 그렸으면 이 자리는 이미 없다
+      if(!rec || !rec.t || !b.parentNode) return;
+      b.style.backgroundImage = "url(" + rec.t + ")";
+      b.setAttribute("data-filled", "1");
+      b.classList.add("on");
+    });
+  });
+}
+
+/** 이 취미에서 이미 쓰고 있는 사진들. 같은 술을 다른 날 또 사면
+ *  사진을 다시 찍을 이유가 없다. 최근에 적은 것부터 — 방금 붙인 것을 또 쓰는 일이 가장 잦다. */
+/** 묶음의 사진. 같은 제품을 여러 번 샀으면 사진은 그중 **아무 기록에나** 붙어 있을 수 있다.
+ *  목록 줄도 불러오기도 이걸 써야 둘이 어긋나지 않는다 —
+ *  목록에는 사진이 보이는데 불러오면 안 따라오는 일이 실제로 있었다. */
+function photoOf(items){
+  for(var i = 0; i < items.length; i++){ if(items[i].ph) return items[i].ph; }
+  return "";
+}
+
+function photoBank(catId){
+  var seen = {}, out = [];
+  S.items.slice().sort(function(a,b){ return (Number(b.u)||0) - (Number(a.u)||0); })
+    .forEach(function(x){
+      if(!x.ph || x.cat !== catId || seen[x.ph]) return;
+      seen[x.ph] = 1;
+      out.push({ ph:x.ph, name:titleOf(x) });
+    });
+  return out;
+}
+
+function viewPhoto(id){
+  var box = document.getElementById("lightbox"), img = document.getElementById("lbImg");
+  img.removeAttribute("src");
+  box.classList.remove("hide");
+  phGet(id).then(function(rec){
+    if(!rec){ closePhoto(); toast("사진을 찾지 못했습니다"); return; }
+    img.src = rec.f || rec.t;
+  });
+}
+function closePhoto(){
+  document.getElementById("lightbox").classList.add("hide");
+  document.getElementById("lbImg").removeAttribute("src");
+}
+document.getElementById("lightbox").onclick = closePhoto;
+
+function cloudReady(){ return !!(CFG.config && CFG.config.databaseURL && CFG.root); }
+
+function loadSdk(){
+  if(window.firebase && window.firebase.database) return Promise.resolve();
+  var files = ["firebase-app-compat.js","firebase-database-compat.js","firebase-auth-compat.js"];
+  return files.reduce(function(p, f){
+    return p.then(function(){
+      return new Promise(function(res, rej){
+        var s = document.createElement("script");
+        s.src = SDK + f;
+        s.onload = res;
+        s.onerror = function(){ rej(new Error("Firebase SDK를 불러오지 못했습니다 (인터넷 연결 확인)")); };
+        document.head.appendChild(s);
+      });
+    });
+  }, Promise.resolve());
+}
+
+function fbStart(){
+  if(!cloudReady()){ setSync("off"); return Promise.resolve(false); }
+  setSync("busy");
+  return loadSdk()
+    .then(function(){
+      if(!FB.app){
+        FB.app = firebase.apps.length ? firebase.app() : firebase.initializeApp(CFG.config);
+        FB.db  = firebase.database(FB.app);
+      }
+      if(CFG.auth === "none" || !firebase.auth) return null;
+      var au = firebase.auth();
+      if(au.currentUser) return null;
+      if(CFG.auth === "anon") return au.signInAnonymously();
+      // 구글 로그인 — 돌아온 직후면 결과를 받고, 아니면 로그인 대기 상태로 멈춘다
+      return au.getRedirectResult().then(function(r){
+        // 지난번 로그인이 기기에 남아 있으면 그대로 이어간다(팝업 로그인은 redirect 결과가 없다)
+        if((r && r.user) || au.currentUser) return null;
+        throw new Error(NEED_LOGIN);
+      });
+    })
+    .then(function(){ attach(); FB.ready = true; return true; })
+    .catch(function(err){
+      var m = String(err && err.message || err);
+      if(m === NEED_LOGIN){ setSync("login"); return false; }
+      setSync("err", m);
+      toast("연결 실패: " + m);
+      return false;
+    });
+}
+
+/** 앱과 내용을 모두 새로 받는다. 페이지를 다시 여는 것이라 앱을 고친 것도 반영된다. */
+function reloadApp(){
+  closeSheet();
+  saveLocal();
+  toast("새로 받는 중…");
+  setTimeout(function(){ location.reload(); }, 150);
+}
+
+/** 클라우드에 다시 붙기만 한다. 앱은 그대로 — 연결이 끊겼을 때 쓴다. */
+function refreshNow(){
+  closeSheet();
+  if(!cloudReady()){ render(); toast("클라우드 설정이 없습니다"); return; }
+  if(FB.ref){ FB.ref.off(); FB.ref = null; }
+  FB.ready = false;
+  return fbStart().then(function(ok){
+    render();
+    if(ok) toast("클라우드 내용을 다시 받았습니다");
+    else if(SYNC.state === "login") toast("로그인이 필요합니다 — 오른쪽 위 배지를 누르세요");
+  });
+}
+
+/** 구글 계정으로 로그인. 돌아오면 fbStart() 가 이어받는다. */
+function signInGoogle(){
+  return loadSdk().then(function(){
+    if(!FB.app){
+      FB.app = firebase.apps.length ? firebase.app() : firebase.initializeApp(CFG.config);
+      FB.db  = firebase.database(FB.app);
+    }
+    setSync("busy");
+    var prov = new firebase.auth.GoogleAuthProvider();
+    // 앱 주소(GitHub Pages)와 인증 주소가 다르면 redirect 는 요즘 브라우저에서 조용히 실패한다 → 팝업
+    var cross = location.hostname !== String((CFG.config && CFG.config.authDomain) || "");
+    if(!cross) return firebase.auth().signInWithRedirect(prov);
+    return firebase.auth().signInWithPopup(prov).then(function(){ return refreshNow(); });
+  }).catch(function(err){
+    if(err && err.code === "auth/popup-blocked"){
+      setSync("login");
+      toast("팝업이 막혔습니다 — 이 사이트의 팝업을 허용한 뒤 다시 눌러주세요");
+      return;
+    }
+    var m = String(err && err.message || err);
+    setSync("err", m);
+    toast("로그인 실패: " + m);
+  });
+}
+
+function attach(){
+  if(FB.ref) FB.ref.off();
+  FB.ref = FB.db.ref(CFG.root);
+
+  // 새로고침으로 attach()가 다시 불릴 수 있다. 옛 감시자를 떼지 않으면 겹쳐 쌓인다.
+  if(FB.infoRef) FB.infoRef.off();
+  FB.infoRef = FB.db.ref(".info/connected");
+  FB.infoRef.on("value", function(s){
+    FB.online = !!s.val();
+    if(!FB.online) setSync("offline");
+    else if(SYNC.state !== "err") setSync("ok");
+  });
+
+  FB.ref.on("value", function(snap){
+    var v = snap.val() || {};
+    var remote = {
+      v:3,
+      cats: v.cats ? Object.keys(v.cats).map(function(k){ return v.cats[k]; }) : [],
+      items: v.items ? Object.keys(v.items).map(function(k){ return v.items[k]; }) : [],
+      tomb: v.tomb || {}
+    };
+    var hadRemote = !!(v.cats || v.items);
+    FB.applying = true;
+    var merged = mergeState(S, remote);
+    S = merged; saveLocal(); render();
+    FB.applying = false;
+    setSync(FB.online === false ? "offline" : "ok");
+    phFlush();   // 연결 전에 찍어 둔 사진이 있으면 이때 올라간다
+    if(!hadRemote || !sameState(remote, merged)) pushToCloud(true);
+  }, function(err){
+    setSync("err", String(err && err.message || err));
+    toast("읽기 실패: " + (err && err.message || err) + " — 보안 규칙을 확인하세요");
+  });
+}
+
+function pushToCloud(force){
+  if(!FB.ref || (FB.applying && !force)) return;
+
+  /* 로컬 편집으로 인한 호출은 직전 업로드와 동일하면 생략 (불필요한 쓰기 방지).
+     수신 후 강제 호출(force)은 서버와 실제로 다를 때만 오므로 항상 반영한다. */
+  var sig = canonState(S);
+  if(!force && sig === FB.lastSig) return;
+  FB.lastSig = sig;
+
+  var up = {};
+  S.cats.forEach(function(c){ up["cats/"+c.id] = clean(c); });
+  S.items.forEach(function(i){ up["items/"+i.id] = clean(i); });
+  Object.keys(S.tomb || {}).forEach(function(id){
+    up["tomb/"+id] = S.tomb[id];
+    up["items/"+id] = null;
+    up["cats/"+id]  = null;
+  });
+  FB.ref.update(up).catch(function(err){
+    FB.lastSig = null;   // 실패한 내용은 다음에 다시 시도
+    setSync("err", String(err && err.message || err));
+    toast("저장 실패: " + (err && err.message || err));
+  });
+}
+
+function setSync(state, msg){
+  SYNC.state = state; SYNC.msg = msg || "";
+  var el = document.getElementById("cloudBadge");
+  var tx = document.getElementById("cloudText");
+  el.className = "";
+  // 잘 되고 있을 때는 초록 점만 남긴다. 머리글에 탭까지 들어가서 자리가 빠듯하고,
+  // 손볼 것이 없는 상태를 글자로 알릴 필요도 없다. 문제일 때만 말로 적는다.
+  if(state === "ok"){ el.classList.add("ok"); el.classList.add("bare"); tx.textContent = ""; }
+  else if(state === "busy"){ el.classList.add("busy"); tx.textContent = "연결 중"; }
+  else if(state === "offline"){ el.classList.add("offline"); tx.textContent = "오프라인"; }
+  else if(state === "err"){ el.classList.add("err"); tx.textContent = "오류"; }
+  else if(state === "login"){ el.classList.add("login"); tx.textContent = "로그인"; }
+  else { tx.textContent = "로컬"; }
+}
+
+/* =========================================================
+   렌더링
+   ========================================================= */
+function render(){ renderTabs(); renderView(); }
+
+function renderTabs(){
+  var el = document.getElementById("tabbar"), h = "";
+  S.cats.forEach(function(c){
+    // 탭 숫자는 보유한 것만, 종이 아니라 실제 개수(병·장)로 센다.
+    // 아래 필터 칩의 "보유 n" 과 같은 값이어야 한다. 어긋나면 화면 안에 숫자가 두 개다.
+    var n = itemsOf(c.id).filter(function(x){ return x.status === "owned"; })
+              .reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0);
+    h += '<button class="tab '+(UI.cat===c.id?"on":"")+'" data-tab="'+esc(c.id)
+       +   '" aria-current="'+(UI.cat===c.id?"page":"false")+'">'
+       +   '<span>'+esc(c.short||c.name)+'</span><span class="n">('+n+')</span></button>';
+  });
+  el.innerHTML = h;
+  // 취미가 늘면 탭이 머리글 폭을 넘어 옆으로 밀린다. 지금 보는 탭은 보여야 한다.
+  var on = el.querySelector(".tab.on");
+  if(on && el.scrollWidth > el.clientWidth){
+    el.scrollLeft = Math.max(0, on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2);
+  }
+  [].forEach.call(el.querySelectorAll(".tab"), function(b){
+    b.onclick = function(){
+      var v = b.getAttribute("data-tab");
+      UI.cat = v; UI.q = ""; UI.filter = firstChip(v); UI.open = {}; UI.openItem = {}; UI.groupBy = null;
+      render(); document.getElementById("view").scrollTop = 0;
+    };
+  });
+}
+
+/** 처음 고를 칩. 보유가 비어 있는데 보유를 열어 두면 빈 화면부터 만난다.
+ *  음반은 위시가 대부분이라 그렇다. 칩 차례대로 훑어 처음 채워진 것을 고른다. */
+function firstChip(catId){
+  var list = itemsOf(catId);
+  var order = ["owned","wish","gone","tasted"];
+  for(var i=0;i<order.length;i++){
+    if(list.some(function(x){ return x.status === order[i]; })) return order[i];
+  }
+  return "owned";
+}
+
+
+/* ---------- 아로마: 향 하나로 내 리스트와 맞춰 보기 ---------- */
+function aromaOf(n){
+  for(var i = 0; i < AROMA.length; i++){ if(AROMA[i].n === Number(n)) return AROMA[i]; }
+  return null;
+}
+function famOf(n){
+  for(var i = 0; i < AROMA_FAM.length; i++){
+    if(n >= AROMA_FAM[i].from && n <= AROMA_FAM[i].to) return AROMA_FAM[i];
+  }
+  return AROMA_FAM[0];
+}
+function subOfAroma(n){
+  for(var i = 0; i < AROMA_SUB.length; i++){
+    if(n >= AROMA_SUB[i].from && n <= AROMA_SUB[i].to) return AROMA_SUB[i].ko;
+  }
+  return "";
+}
+/** 이 향을 가진 위스키들. 한 병이 향을 여럿 가지므로 여러 향 밑에 겹쳐 나온다. */
+function whiskiesOf(n){
+  n = Number(n);
+  return WHISKY.filter(function(w){ return w.a.indexOf(n) >= 0; });
+}
+
+/* 견줄 때는 공백도 따옴표도 지운다. "Maker's Mark" 와 "메이커스 마크",
+   "아드벡 10년" 과 "Ardbeg 10 Year" 를 같은 자리에서 만나게 하려면 이렇게 깎아야 한다. */
+function squash(s){ return normKey(s).replace(/[^0-9a-z가-힣]/g, ""); }
+function itemText(x){
+  return squash(titleOf(x) + " " + subOf(x) + " "
+    + Object.keys(x.f || {}).map(function(j){ return x.f[j]; }).join(" "));
+}
+/** 내가 가진 것 중 **이 제품**을 찾는다. 증류소가 아니라 제품으로 맞춘다 —
+ *  아드벡 10년을 꼽았는데 우가달만 갖고 있으면 그 향을 맡을 수 있는 게 아니다. */
+function myOf(catId, w){
+  return itemsOf(catId).filter(function(x){
+    var hay = itemText(x);
+    for(var i = 0; i < w.k.length; i++){ if(hay.indexOf(w.k[i]) >= 0) return true; }
+    return false;
+  });
+}
+/* 한 번 그릴 때 같은 것을 수백 번 세지 않는다. 189병 × 95제품이면 눈에 띄게 느리다.
+   그릴 때마다 비운다 — 항목 수로 바뀐 줄 알아내려 하면 가운데 것을 고쳤을 때 모른다. */
+var MYCACHE = {};
+function clearMyCache(){ MYCACHE = {}; }
+function myOfCached(catId, w){
+  var k = catId + "|" + w.ko;
+  if(!MYCACHE[k]) MYCACHE[k] = myOf(catId, w);
+  return MYCACHE[k];
+}
+/** 이 향을 지금 몇 병으로 맡아 볼 수 있나. 보유만 센다. */
+function aromaHit(catId, a){
+  var seen = {}, bottles = 0;
+  whiskiesOf(a.n).forEach(function(w){
+    myOfCached(catId, w).forEach(function(x){
+      if(seen[x.id] || x.status !== "owned") return;
+      seen[x.id] = 1;
+      bottles += (Number(x.qty) || 1);
+    });
+  });
+  return { bottles:bottles };
+}
+
+function aromaHTML(c){
+  var h = '<div class="note">아로마 키트(<b>Le Nez du Whisky</b>)의 54가지 향입니다. '
+        + '번호는 키트의 번호와 같습니다.<hr>향을 누르면 그 향이 뚜렷한 위스키와 '
+        + '<b>내가 가진 것</b>을 함께 보여 드립니다. 한 병에 향이 여럿이라 '
+        + '같은 병이 여러 향에 겹쳐 나옵니다.</div>';
+  AROMA_FAM.forEach(function(f){
+    var open = !!UI.open["향:" + f.k];
+    var list = AROMA.filter(function(a){ return a.n >= f.from && a.n <= f.to; });
+    var mine = 0;
+    list.forEach(function(a){ if(aromaHit(c.id, a).bottles) mine++; });
+    h += '<button class="gh ' + (open ? "on" : "") + '" data-g="향:' + esc(f.k) + '">'
+       +   '<span class="gname">' + esc(f.ko) + '</span>'
+       +   '<span class="gmeta">' + (mine ? '<b class="gsum">' + mine + '/' + list.length + '향</b> · ' : '')
+       +     f.from + '–' + f.to + '</span>'
+       +   '<span class="gcar">' + (open ? "▾" : "▸") + '</span>'
+       + '</button>';
+    if(!open) return;
+    h += '<div class="gitems"><div class="arlist">';
+    var lastSub = "";
+    list.forEach(function(a){
+      var sb = subOfAroma(a.n);
+      if(sb !== lastSub){ h += '<div class="arsub">' + esc(sb) + '</div>'; lastSub = sb; }
+      var hit = aromaHit(c.id, a);
+      h += '<button class="arrow" data-aroma="' + a.n + '">'
+         +   '<span class="arn">' + a.n + '</span>'
+         +   '<span class="arname">' + esc(a.ko)
+         +     '<span class="aren">' + esc(a.en) + '</span></span>'
+         +   (hit.bottles ? '<span class="arq">' + hit.bottles + esc(c.unit) + '</span>' : '')
+         + '</button>';
+    });
+    h += '</div></div>';
+  });
+  return h;
+}
+
+/** 그 병이 가진 다른 향들 — 한 병이 어디어디에 겹쳐 나오는지 보여 준다. */
+function otherAromas(w, n){
+  return w.a.filter(function(x){ return x !== Number(n); })
+    .map(function(x){ var a = aromaOf(x); return a ? x + " " + a.ko : ""; })
+    .filter(Boolean);
+}
+
+function sheetAroma(n){
+  var a = aromaOf(n);
+  if(!a) return;
+  var c = cat(UI.cat), f = famOf(a.n), list = whiskiesOf(a.n);
+  var h = headHTML(a.n + ". " + a.ko) + '<div class="sheetbody">'
+    + '<div class="note"><b>' + esc(a.ko) + '</b> · ' + esc(a.en)
+    +   '<br>' + esc(f.ko) + ' › ' + esc(subOfAroma(a.n)) + ' · 키트 ' + a.n + '번'
+    +   (a.note ? '<hr>' + esc(a.note) : '')
+    + '</div>';
+
+  var mineRows = [], others = [];
+  list.forEach(function(w){
+    var mine = myOfCached(c.id, w);
+    if(mine.length) mineRows.push({ w:w, mine:mine }); else others.push(w);
+  });
+
+  function arBits(w){
+    var o = otherAromas(w, a.n);
+    return o.length ? '<span class="vr">이 병의 다른 향 · ' + esc(o.join(" · ")) + '</span>' : '';
+  }
+
+  if(mineRows.length){
+    h += '<div class="arhead">내 리스트에 있는 것</div><div class="picklist">';
+    mineRows.forEach(function(r){
+      var by = {};
+      r.mine.forEach(function(x){ by[x.status] = (by[x.status] || 0) + (Number(x.qty) || 1); });
+      var bits = ["owned","wish","tasted","gone"].filter(function(k){ return by[k]; })
+        .map(function(k){
+          var u = k === "tasted" ? ((c.taste && c.taste.unit) || "잔") : c.unit;
+          return STATUS_LABEL[k] + " " + by[k] + u;
+        });
+      h += '<button class="pickrow mine" data-find="' + esc(r.w.d) + '">'
+         +   '<span class="pn">' + esc(r.w.ko) + arBits(r.w) + '</span>'
+         +   '<span class="pm have">' + esc(bits.join(" · ")) + '</span>'
+         + '</button>';
+    });
+    h += '</div>';
+  }
+  if(others.length){
+    h += '<div class="arhead">' + (mineRows.length ? "아직 없는 것" : "이 향으로 꼽히는 위스키") + '</div>'
+       + '<div class="picklist">';
+    others.forEach(function(w){
+      h += '<div class="pickrow flat"><span class="pn">' + esc(w.ko) + arBits(w) + '</span></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="note" style="margin-top:12px">맞추는 기준은 <b>제품</b>입니다. '
+     + '같은 증류소라도 숙성연수·표현이 다르면 다른 병으로 봅니다.<hr>'
+     + '한 병에는 향이 여럿이라 <b>같은 병이 여러 향에 겹쳐</b> 나옵니다.</div>';
+  h += '</div>';
+  openSheet(h);
+  document.getElementById("xClose").onclick = closeSheet;
+  [].forEach.call(document.querySelectorAll("[data-find]"), function(b){
+    b.onclick = function(){
+      closeSheet();
+      UI.q = b.getAttribute("data-find");
+      UI.filter = firstChip(UI.cat);
+      UI.open = {}; UI.openItem = {};
+      renderView();
+    };
+  });
+}
+
+function renderView(){
+  clearMyCache();
+  if(!S.cats.length) S.cats = JSON.parse(JSON.stringify(DEFAULT_CATS));
+  var exists = S.cats.some(function(c){ return c.id === UI.cat; });
+  if(!exists) UI.cat = S.cats[0].id;
+  var c = cat(UI.cat);
+
+  // 기간을 고르면 그 사이에 사거나 마신 것만 본다. 위쪽 요약도 함께 좁혀진다 —
+  // 목록만 좁히고 요약은 전체로 두면 화면 안에서 숫자가 어긋난다.
+  var all = itemsOf(c.id).filter(inPeriod);
+  var owned = all.filter(function(x){ return x.status==="owned"; });
+  var wish  = all.filter(function(x){ return x.status==="wish"; });
+  var gone  = all.filter(function(x){ return x.status==="gone"; });
+  var tast  = all.filter(function(x){ return x.status==="tasted"; });
+  var qty   = owned.reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0);
+  // 재고가액 — 지금 갖고 있는 것을 산 값. 이미 마시거나 내보낸 것은 빠진다.
+  var stock = owned.reduce(function(a,x){ return a + (Number(x.price)||0) * (Number(x.qty)||1); }, 0);
+  var wEst  = wish.reduce(function(a,x){ return a + estMid(x) * (Number(x.qty)||1); }, 0);
+  // 소비가액 — 내보낸 것을 살 때 치른 값. 판 값(dispPrice)이 아니라 산 값이다.
+  var gPaid = gone.reduce(function(a,x){ return a + (Number(x.price)||0) * (Number(x.qty)||1); }, 0);
+  var tPay  = tast.reduce(function(a,x){ return a + (Number(x.price)||0) * (Number(x.qty)||1); }, 0);
+  // 총 지출 — 실제로 돈이 나간 것 전부. 갖고 있든 마셨든 내보냈든 낸 값은 낸 값이다.
+  // 위시는 아직 안 샀으니 빠진다.
+  var spent = stock + gPaid + tPay;
+  var gQty  = gone.reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0);
+  // 회수액 — 팔아서 돌려받은 돈. 사유가 "판매" 인 것만이고, dispPrice 는 한 병당 값이라 곱한다.
+  var gBack = gone.reduce(function(a,x){
+    return a + (whyLabel(x.dispWhy) === "판매" ? (Number(x.dispPrice)||0) * (Number(x.qty)||1) : 0);
+  }, 0);
+  var wQty  = wish.reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0);
+  // 목록이 제품 단위로 묶이므로 "종"도 제품 수로 센다. 같은 술을 두 번 사도 1종이다.
+  var nAll   = productsOf(all).length;
+  var nOwned = productsOf(owned).length;
+  var nWish  = productsOf(wish).length;
+  var nGone  = productsOf(gone).length;
+  var nTast  = productsOf(tast).length;
+  // 소비한 것과 마셔만 본 것은 수집 진행률에서 뺀다. 둘 다 모은 것이 아니다.
+  var live   = nAll - nGone - nTast;
+  var pct    = live ? Math.round(nOwned / live * 100) : 0;
+
+  var h = '<div class="wrap">';
+  // 시음만 보고 있을 때는 위쪽도 시음 이야기를 해야 한다.
+  // 보유 0종·지출 ₩0·위시 ₩0 을 띄워 봐야 아무 말도 안 하는 것과 같다.
+  if(UI.filter === "tasted" && c.taste){
+    var T0 = c.taste;
+    var tQty  = tast.reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0);
+    var tPaid = tast.reduce(function(a,x){ return a + (Number(x.price)||0) * (Number(x.qty)||1); }, 0);
+    var rates = tast.map(function(x){ return Number(x.rate)||0; }).filter(function(n){ return n>0; });
+    var avg   = rates.length ? rates.reduce(function(a,n){ return a+n; },0) / rates.length : 0;
+    // 어디서 얼마나 마셨는지 — 가장 자주 간 곳을 잔 수로 센다
+    var byPlace = {}, places = 0, topName = "", topQty = 0;
+    tast.forEach(function(x){
+      var k = norm(x.shop); if(!k) return;
+      if(!byPlace[k]){ byPlace[k] = 0; places++; }
+      byPlace[k] += (Number(x.qty)||1);
+      if(byPlace[k] > topQty){ topQty = byPlace[k]; topName = k; }
+    });
+    // 몇 잔인지만으로는 얼마나 마셨는지 알기 어렵다. 잔 용량을 곱해 함께 적는다.
+    var tMl = tast.reduce(function(a,x){
+      return a + (Number(x.ml) || T0.mlDefault || 0) * (Number(x.qty)||1);
+    }, 0);
+    h += '<div class="stats"><div class="statrow">'
+       +   '<div class="stat"><div class="k">'+esc(T0.label)+'</div><div class="v">'+nTast
+       +     '<small>종 · '+tQty+esc(T0.unit)+'</small></div></div>'
+       +   '<div class="stat"><div class="k">'+esc(T0.label)+' 지출</div><div class="v green">'+won(tPaid)+'</div></div>'
+       +   '<div class="stat"><div class="k">평균 별점</div><div class="v amber">'
+       +     (avg ? starText(Math.round(avg)) : '—')+'</div></div>'
+       +  '</div>'
+       +  '<div class="barlabel" style="margin-top:10px">'
+       +    '<span>'+(topName ? '자주 간 곳 · <b style="color:var(--amber2)">'+esc(topName)+'</b> '+topQty+esc(T0.unit)
+                              : esc(T0.where)+'을 적어 두면 여기 모입니다')+'</span>'
+       +    '<span>'+(tMl ? '총 '+(tMl >= 1000 ? (tMl/1000).toFixed(1)+'L' : tMl+'ml') : '')
+       +      (tMl && places ? ' · ' : '')+(places ? places+'곳' : '')+'</span>'
+       +  '</div></div>';
+  } else if(UI.filter === "aroma"){
+    // 향은 돈 이야기가 아니다. 보유·지출을 띄워 봐야 아무 말도 안 하는 것과 같다.
+    var covered = 0;
+    AROMA.forEach(function(a){ if(aromaHit(c.id, a).bottles) covered++; });
+    h += '<div class="stats"><div class="statrow">'
+       +   '<div class="stat"><div class="k">아로마</div><div class="v">'+AROMA.length
+       +     '<small>가지</small></div></div>'
+       +   '<div class="stat"><div class="k">내 리스트로 맡을 수 있는 향</div><div class="v amber">'
+       +     covered+'<small>가지</small></div></div>'
+       +  '</div>'
+       +  '<div class="bar"><i style="width:'+Math.round(covered/AROMA.length*100)+'%"></i></div>'
+       +  '<div class="barlabel"><span>아로마 채움 '+Math.round(covered/AROMA.length*100)+'%</span>'
+       +    '<span>남은 향 '+(AROMA.length-covered)+'가지</span></div></div>';
+  } else {
+  // 앞의 두 칸은 지금 보고 있는 상태의 수량과 가액, 마지막 칸은 언제나 총 지출.
+  // 위시 예상을 늘 띄워 두면 보유를 볼 때 안 산 것의 값이 끼어들어 헷갈린다.
+  var qtyStat = function(k, n, q){
+    return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+n
+         +   '<small>종 · '+q+esc(c.unit)+'</small></div></div>';
+  };
+  var wonStat = function(k, v, cls){
+    return '<div class="stat"><div class="k">'+k+'</div><div class="v '+cls+'">'+won(v)+'</div></div>';
+  };
+  var st = [];
+  if(UI.filter === "wish"){
+    st.push(qtyStat("위시", nWish, wQty), wonStat("위시 예상", wEst, "amber"));
+  } else if(UI.filter === "gone"){
+    st.push(qtyStat("소비", nGone, gQty), wonStat("소비가액", gPaid, "amber"));
+    // 판 것이 없으면 ₩0 짜리 칸을 만들지 않는다. 좁은 화면에서 자리만 먹는다.
+    if(gBack) st.push(wonStat("회수액", gBack, "amber"));
+  } else {
+    st.push(qtyStat("보유", nOwned, qty), wonStat("재고가액", stock, "amber"));
+  }
+  st.push(wonStat("총 지출", spent, "green"));
+  // 넷이 되면 숫자가 잘린다. 그때만 글씨를 줄인다.
+  h += '<div class="stats"><div class="statrow'+(st.length > 3 ? " four" : "")+'">'+st.join("")
+     +  '</div><div class="bar"><i style="width:'+pct+'%"></i></div>'
+     +  '<div class="barlabel"><span>수집 진행률 '+pct+'%</span><span>남은 항목 '+nWish+'개</span></div></div>';
+  }
+
+  if(!cloudReady()){
+    h += '<div class="note warn"><b>이 기기에만 저장되고 있습니다.</b> 메뉴 → 클라우드 연결에서 Firebase 설정을 넣으면 폰·PC 어디서나 같은 내용을 보실 수 있습니다.</div>';
+  } else if(SYNC.state === "err"){
+    h += '<div class="note warn"><b>동기화 오류</b> · '+esc(SYNC.msg)+'</div>';
+  }
+  // 첫 줄은 무엇을 볼지 — 찾을 말과 기간.
+  // 둘째 줄은 어떻게 볼지 — 묶는 기준, 견줄 것, 방향.
+  h += '<div class="searchrow"><input class="search" id="q" placeholder="검색 (이름 · 메모)" value="'+esc(UI.q)+'">'
+     +  '<select class="sel" id="period">'
+     +   PERIODS.map(function(o){
+           return '<option value="'+o.k+'"'+(UI.period===o.k?" selected":"")+'>'+o.l+'</option>';
+         }).join("")
+     +  '</select></div>';
+
+  // 무엇으로 묶어 볼지 — 브랜드, 캐스크, 지역 … 카테고리 항목 중에서 고른다
+  var gk = groupKeyNow(c);
+  var groupable = c.fields.filter(function(f){
+    return f.k !== c.titleKey && (f.t === "text" || f.t === "select" || f.t === "check");
+  });
+  // 설명은 접어 둔다. 늘 펼쳐 두면 목록이 아래로 밀린다.
+  {
+    h += '<div class="searchrow">';
+    if(groupable.length){
+      // 글자로 "그룹화" 라고 적지 않는다. 무엇을 고르는 칸인지는 값이 말해 준다.
+      h += '<select class="sel wide" id="grp" aria-label="묶는 기준">'
+         + '<option value=""'+(gk===""?" selected":"")+'>보유 · 우선순위</option>'
+         + '<option value="__none"'+(gk==="__none"?" selected":"")+'>묶지 않음</option>'
+         + groupable.map(function(f){
+             return '<option value="'+esc(f.k)+'"'+(gk===f.k?" selected":"")+'>'+esc(f.l)+'</option>';
+           }).join("");
+      h += '</select>';
+    }
+    h += '<select class="sel wide" id="sort" aria-label="정렬 기준">'
+       +   SORTS.map(function(o){
+             return '<option value="'+o.k+'"'+(UI.sort===o.k?" selected":"")+'>'+o.l+'</option>';
+           }).join("")
+       + '</select>'
+       + '<button class="nbtn dir" id="dir" aria-label="'+(UI.desc?"내림차순":"오름차순")+'">'
+       +   (UI.desc ? "↓" : "↑")
+       + '</button>';
+    h += '<button class="addbtn" id="addBtn" aria-label="'+esc(c.name)+' 추가">'
+       +   '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>';
+    h += '</div>';
+  }
+
+  // 칩은 보유 · 위시 · 소비 · 시음 차례. "전체" 는 두지 않는다 —
+  // 무엇을 보고 있는지가 흐려지고, 병과 잔이 한 숫자에 섞인다.
+  // 숫자는 종이 아니라 실제 개수다. 위쪽 요약이 종을 세니 여기서는 병·장·잔을 센다.
+  var qtyOf = function(list){ return list.reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0); };
+  var tUnit = (c.taste && c.taste.unit) || "잔";
+  h += '<div class="chips">'
+     +  chip("owned","보유 "+qtyOf(owned)+c.unit)
+     +  chip("wish","위시 "+qtyOf(wish)+c.unit)
+     + (nGone ? chip("gone","소비 "+qtyOf(gone)+c.unit) : "")
+     + (nTast ? chip("tasted",(c.taste?c.taste.label:"시음")+" "+qtyOf(tast)+tUnit) : "")
+     // 향은 모은 것이 아니라 "무엇을 맡아 볼지" 를 보는 자리다. 코로 맡는 취미에만 둔다.
+     + (c.taste ? chip("aroma","향 "+AROMA.length) : "")
+     + '</div>';
+
+  // 목록만 따로 그린다. 찾는 말이 바뀌어도 위쪽과 검색칸은 건드리지 않는다.
+  h += '<div id="list">' + (UI.filter === "aroma" ? aromaHTML(c) : listHTML(c, all)) + '</div>';
+  h += '</div>';
+  document.getElementById("view").innerHTML = h;
+
+  // 목록만 다시 그린다. 화면 전체를 다시 그리면 이 입력칸 자체가 새로 만들어지면서
+  // 조합 중이던 한글이 깨진다 — "위스키" 를 치면 "위스ㅋ이" 가 들어간다.
+  // 커서를 되돌려 놓는 것으로는 안 된다. 조합은 입력칸에 붙어 있어서 칸이 사라지면 같이 끊긴다.
+  document.getElementById("q").oninput = function(){
+    UI.q = this.value;
+    renderList();
+  };
+  document.getElementById("sort").onchange = function(){
+    UI.sort = this.value;
+    // 견줄 것을 바꾸면 그 항목에 맞는 방향으로 되돌린다.
+    // 이름을 고르고 ㅎ→ㄱ 로 시작하거나, 가격을 고르고 싼 것부터 나오면 거꾸로다.
+    UI.desc = !!sortDef(UI.sort).desc;
+    // 묶여 있으면 정렬을 바꿔도 화면이 그대로라 티가 안 난다.
+    // 묶는 기준을 직접 고르지 않았다면 여기서 풀어 순서가 보이게 한다.
+    if(UI.groupBy === null || UI.groupBy === undefined) UI.groupBy = "__none";
+    UI.open = {}; renderView();
+  };
+  var pd = document.getElementById("period");
+  if(pd) pd.onchange = function(){ UI.period = this.value; UI.open = {}; UI.openItem = {}; renderView(); };
+  document.getElementById("dir").onclick = function(){
+    UI.desc = !UI.desc;
+    // 정렬 칸과 같은 규칙. 묶인 채로는 방향을 뒤집어도 화면이 그대로라 고장 난 줄 안다.
+    if(UI.groupBy === null || UI.groupBy === undefined) UI.groupBy = "__none";
+    renderView();
+  };
+  var grpSel = document.getElementById("grp");
+  if(grpSel) grpSel.onchange = function(){ UI.groupBy = this.value; UI.open = {}; renderView(); };
+  var ab = document.getElementById("addBtn");
+  if(ab) ab.onclick = function(){ sheetPick(); };
+  [].forEach.call(document.querySelectorAll(".chip"), function(b){
+    b.onclick = function(){ UI.filter = b.getAttribute("data-f"); UI.open = {}; renderView(); };
+  });
+  // 기간 칸이 앞에 붙어 칩 줄이 화면보다 길어졌다. 고른 칩은 보여야 한다.
+  var chipRow = document.querySelector(".chips"), onChip = chipRow && chipRow.querySelector(".chip.on");
+  if(chipRow && onChip && chipRow.scrollWidth > chipRow.clientWidth){
+    chipRow.scrollLeft = Math.max(0, onChip.offsetLeft - (chipRow.clientWidth - onChip.offsetWidth) / 2);
+  }
+  bindList();
+  fitStats();
+}
+
+/* 금액이 길어지면 칸에서 잘린다 — 실제로 "₩85,644,4…" 로 잘려 있었다.
+   기기마다 글꼴 폭이 달라 글자 수로 미리 맞출 수 없다(크롬에서 딱 맞던 것이
+   아이폰에서 넘쳤다). 그려 놓고 그 기기에서 직접 재서 맞는 크기를 고른다.
+
+   .v 의 clientWidth 로는 잴 수 없다. flex 가 칸을 늘 꽉 채워서
+   글자가 짧아도 scrollWidth 가 clientWidth 와 같게 나오기 때문이다 —
+   "넘쳤다" 는 알 수 있어도 "얼마나 남았다" 는 알 수 없다.
+   그래서 Range 로 글자 자체의 너비를 잰다. */
+function textW(el){
+  try{
+    var r = document.createRange();
+    r.selectNodeContents(el);
+    var w = r.getBoundingClientRect().width;
+    r.detach && r.detach();
+    return w;
+  }catch(e){ return 0; }
+}
+function fitStats(){
+  var row = document.querySelector(".statrow");
+  if(!row) return;
+  var vs = [].slice.call(row.querySelectorAll(".v"));
+  // 레이아웃이 없는 곳(검증용 jsdom)에서는 잴 것이 없다. 손대지 않는다.
+  if(!vs.length || !row.clientWidth) return;
+  var gapPx = parseFloat(getComputedStyle(row).gap) || 8;
+  // 칸 사이 여백 말고도 6px 은 남겨 둔다. 딱 맞는 것은 맞는 게 아니다.
+  var room = row.clientWidth - gapPx * (vs.length - 1) - 6;
+  var sizes = [17, 15.5, 14, 13, 12, 11];
+  for(var i = 0; i < sizes.length; i++){
+    for(var j = 0; j < vs.length; j++) vs[j].style.fontSize = sizes[i] + "px";
+    var need = 0;
+    for(var k = 0; k < vs.length; k++) need += textW(vs[k]);
+    if(need <= room) return;
+  }
+}
+
+/** 목록 안의 단추들. 목록만 다시 그렸을 때도 이어 줘야 한다. */
+function bindList(){
+  var box = document.getElementById("list") || document;
+  [].forEach.call(box.querySelectorAll("[data-g]"), function(b){
+    b.onclick = function(){
+      var g = b.getAttribute("data-g");
+      UI.open[g] = !UI.open[g];
+      renderList();
+    };
+  });
+  [].forEach.call(box.querySelectorAll("[data-chk]"), function(b){
+    b.onclick = function(e){ e.stopPropagation(); toggleProduct(b.getAttribute("data-chk")); };
+  });
+  [].forEach.call(box.querySelectorAll("[data-open]"), function(b){
+    b.onclick = function(){
+      var k = b.getAttribute("data-open");
+      UI.openItem[k] = !UI.openItem[k];
+      renderList();
+    };
+  });
+  [].forEach.call(box.querySelectorAll("[data-edit]"), function(b){
+    b.onclick = function(){ sheetItem(b.getAttribute("data-edit")); };
+  });
+  [].forEach.call(box.querySelectorAll("[data-aroma]"), function(b){
+    b.onclick = function(){ sheetAroma(b.getAttribute("data-aroma")); };
+  });
+  // 사진을 누르면 카드가 펴지는 게 아니라 사진이 커져야 한다
+  [].forEach.call(box.querySelectorAll("[data-ph]"), function(b){
+    b.onclick = function(e){ e.stopPropagation(); viewPhoto(b.getAttribute("data-ph")); };
+  });
+  fillThumbs();
+}
+
+/** 목록만 다시 그린다. 검색칸을 새로 만들지 않는 것이 요점이다 —
+ *  새로 만들면 조합 중이던 한글이 깨지고 커서 자리도 잃는다. */
+function renderList(){
+  clearMyCache();
+  var box = document.getElementById("list");
+  if(!box){ renderView(); return; }
+  var c = cat(UI.cat);
+  // 향 화면도 이 안에 산다. 여기서 빠뜨렸더니 향 묶음을 누르는 순간
+  // 아로마 목록이 "조건에 맞는 항목이 없습니다" 로 바뀌어 버렸다.
+  // renderView() 와 renderList() 는 같은 것을 그려야 한다.
+  box.innerHTML = UI.filter === "aroma"
+    ? aromaHTML(c)
+    : listHTML(c, itemsOf(c.id).filter(inPeriod));
+  bindList();
+  // 접어서 내용이 짧아지면 스크롤 자리가 새 높이보다 아래에 남는다.
+  // 아이폰은 그 자리를 들고 있어 화면이 어중간한 데서 멈추고 위로 안 올라간다.
+  var v = document.getElementById("view");
+  if(v){
+    var max = v.scrollHeight - v.clientHeight;
+    if(v.scrollTop > max) v.scrollTop = Math.max(0, max);
+  }
+}
+
+
+/** 지금 무엇으로 묶어 볼지. 찾는 말과는 상관없다 — UI.q 가 바뀌어도 그대로다. */
+function groupKeyNow(c){
+  var picked = !(UI.groupBy === null || UI.groupBy === undefined);
+  var gk = picked ? UI.groupBy : (c.groupKey || "");
+  // 보유·시음·소비만 골라 보는 중이면 "보유 · 우선순위" 로 묶어 봐야 한 덩어리다.
+  // "보유 중" 머리글 하나 아래 전부가 들어가서 묶는 뜻이 없다.
+  // 그럴 때는 그 취미의 자연스러운 기준으로 묶는다 — 음반은 아티스트, 위스키는 브랜드.
+  // (위시는 그대로 둔다. 1·2·3순위로 갈리므로 묶는 뜻이 있다.)
+  if(!picked && gk === "" && UI.filter !== "all" && UI.filter !== "wish"){
+    gk = c.groupKey || c.subKey || "";
+  }
+  return gk;
+}
+
+/** 목록 부분만 만든다. 위쪽 요약·검색칸·칩은 여기 들어오지 않는다.
+ *  찾는 말은 목록에만 걸리므로, 한 글자 칠 때마다 화면 전체를 다시 그릴 이유가 없다.
+ *  전체를 다시 그리면 검색칸이 통째로 새로 만들어지면서
+ *  조합 중이던 한글이 깨진다 — "위스키" 가 "위스ㅋ이" 로 들어간다. */
+function listHTML(c, all){
+  var h = "", gk = groupKeyNow(c);
+  var list = all.slice();
+  if(UI.filter !== "all") list = list.filter(function(x){ return x.status===UI.filter; });
+  if(UI.q){
+    var q = normKey(UI.q);
+    list = list.filter(function(x){
+      var hay = normKey(titleOf(x)+" "+subOf(x)+" "+(x.memo||"")+" "
+        + Object.keys(x.f||{}).map(function(k){return x.f[k];}).join(" "));
+      return hay.indexOf(q) >= 0;
+    });
+  }
+  list.sort(function(a,b){
+    var d = cmpBy(a, b);
+    if(d) return UI.desc ? -d : d;
+    // 같으면 이름으로. 안 그러면 다시 그릴 때마다 순서가 흔들려 어지럽다.
+    return titleOf(a).localeCompare(titleOf(b),"ko");
+  });
+
+  if(!list.length){
+    h += '<div class="empty"><div class="big">'
+       + (all.length ? "조건에 맞는 항목이 없습니다" : esc(c.name)+" 항목이 아직 없습니다")
+       + '</div><div class="sm">'
+       + (all.length ? "검색어나 필터를 바꿔 보세요." : "오른쪽 아래 + 버튼으로 첫 항목을 등록하세요.")
+       + '</div></div>';
+  } else if(gk === "__none"){
+    productsOf(list).forEach(function(p){ h += cardHTML(p, c); });
+  } else {
+    // 묶어 볼 항목이 정해져 있으면 그 값으로, 아니면 보유/우선순위로 묶는다.
+    // 어느 쪽이든 머리글을 누르면 펴고 접힌다.
+    var groups = {}, names = [];
+    function put(g, it){
+      if(!groups[g]){ groups[g] = []; names.push(g); }
+      groups[g].push(it);
+    }
+    if(gk){
+      // norm() 을 거쳐야 보기에 똑같은 브랜드가 두 묶음으로 갈라지지 않는다
+      list.forEach(function(it){ put(norm(it.f && it.f[gk]) || "미분류", it); });
+      names.sort(function(x,y){
+        if(x === "미분류") return 1;
+        if(y === "미분류") return -1;
+        return x.localeCompare(y,"ko");
+      });
+    } else {
+      // 이 순서로 보이게 미리 잡아 둔다 — 보유 중이 맨 위, 그다음 우선순위대로
+      list.forEach(function(it){
+        put(it.status==="gone" ? "소비"
+          : it.status==="tasted" ? (c.taste ? c.taste.label : "시음")
+          : (it.status==="owned" ? "보유 중" : (PRIO[it.prio] || "미분류")), it);
+      });
+      var want = ["보유 중"].concat([1,2,3].map(function(n){ return PRIO[n]; }))
+                 .concat([(c.taste?c.taste.label:"시음"),"소비","미분류"]);
+      names.sort(function(x,y){ return want.indexOf(x) - want.indexOf(y); });
+    }
+
+    // 찾는 중에만 펴 둔다. 접혀 있으면 찾은 것이 안 보이기 때문이다.
+    // 칩(위시·보유·시음)으로 좁혀 본다고 펴 둘 이유는 없다 — 접어서 훑고 싶을 때가 있다.
+    var forceOpen = !!UI.q;
+    names.forEach(function(g){
+      var arr = groups[g];
+      var open = forceOpen || !!UI.open[g];
+      var prods = productsOf(arr);
+      // 접어 둔 채로도 얼마어치 몇 개인지는 보여야 한다.
+      // 위시는 아직 안 산 것이라 예상가로, 나머지는 실제로 치른 값으로 센다.
+      var gSum = arr.reduce(function(a,x){
+        var q = Number(x.qty)||1;
+        return a + (x.status === "wish" ? estMid(x)*q : (Number(x.price)||0)*q);
+      }, 0);
+      // 병과 잔은 따로 센다. 산 병과 바에서 마신 잔을 한 숫자로 더하면
+      // "7병" 처럼 갖고 있지도 않은 수가 나온다.
+      var gBottle = 0, gGlass = 0;
+      arr.forEach(function(x){
+        var q = Number(x.qty)||1;
+        if(x.status === "tasted") gGlass += q; else gBottle += q;
+      });
+      var gCount = [prods.length+'종'];
+      if(gBottle) gCount.push(gBottle + c.unit);
+      if(gGlass)  gCount.push(gGlass + ((c.taste && c.taste.unit) || "잔"));
+      var gWish = arr.every(function(x){ return x.status === "wish"; });
+      h += '<button class="gh '+(open?"on":"")+'" data-g="'+esc(g)+'">'
+         +   '<span class="gname">'+esc(g)+'</span>'
+         +   '<span class="gmeta">'
+         +     (gSum ? '<b class="gsum'+(gWish?" est":"")+'">'+won(gSum)+'</b> · ' : '')
+         +     esc(gCount.join(' · '))
+         +   '</span>'
+         +   '<span class="gcar">'+(open ? "▾" : "▸")+'</span>'
+         + '</button>';
+      if(open){
+        h += '<div class="gitems">';
+        prods.forEach(function(p){ h += cardHTML(p, c); });
+        h += '</div>';
+      }
+    });
+  }
+  return h;
+}
+
+function chip(v,label){
+  return '<button class="chip '+(UI.filter===v?"on":"")+'" data-f="'+v+'">'+esc(label)+'</button>';
+}
+
+/** 목록 한 줄. 누르면 아래에 세부 내용이 펴진다. */
+function cardHTML(p, c){
+  var items = p.items, first = items[0];
+  var isOwned = first.status === "owned";
+  var open = !!UI.openItem[p.key];
+  var ids = items.map(function(x){ return x.id; }).join(",");
+  var qty = items.reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0);
+
+  var right;
+  if(first.status === "gone"){
+    var whys = {}, sold = 0;
+    items.forEach(function(x){
+      if(x.dispWhy) whys[whyLabel(x.dispWhy)] = 1;
+      sold += (Number(x.dispPrice) || 0) * (Number(x.qty) || 1);
+    });
+    right = '<span class="q">'+Object.keys(whys).join(" · ")+' '+qty+esc(c.unit)+'</span>'
+          + (sold ? '<span class="p">'+won(sold)+' <small>판매</small></span>' : '');
+  } else if(first.status === "tasted"){
+    // 마셔만 본 것. 병이 아니라 잔이고, 별점이 이 줄의 요점이다.
+    var T = c.taste || { label:"시음", unit:"잔" };
+    var paid = items.reduce(function(a,x){ return a + (Number(x.price)||0)*(Number(x.qty)||1); }, 0);
+    var stars = items.map(function(x){ return Number(x.rate)||0; }).filter(function(n){ return n>0; });
+    right = '<span class="q">'+esc(T.label)+' '+qty+esc(T.unit)+'</span>'
+          + (stars.length ? '<span class="q">'+starText(Math.round(
+              stars.reduce(function(a,n){ return a+n; },0) / stars.length))+'</span>' : '')
+          + (paid ? '<span class="p paid">'+won(paid)+'</span>' : '');
+  } else if(isOwned){
+    var sum = items.reduce(function(a,x){ return a + (Number(x.price)||0)*(Number(x.qty)||1); }, 0);
+    right = '<span class="q">보유 '+qty+esc(c.unit)+'</span>'
+          + (sum ? '<span class="p paid">'+won(sum)+'</span>' : '');
+  } else {
+    var est = items.reduce(function(a,x){ return a + estMid(x)*(Number(x.qty)||1); }, 0);
+    right = (qty>1 ? '<span class="q">'+qty+esc(c.unit)+'</span>' : '')
+          + '<span class="p">'+won(est)+' <small>예상</small></span>';
+  }
+
+  // 한 줄에 여러 병이 묶여 있으면 그들이 공통으로 가진 것만 줄에 적는다.
+  // 증류소가 서로 다른데 첫 병 것만 적으면 나머지를 잘못 이름 붙이는 셈이 된다.
+  // 한 줄에 여러 병이 묶여 있으면 사진은 먼저 붙인 것을 쓴다
+  var ph = photoOf(items);
+
+  var sameSub = items.every(function(x){ return normKey(subOf(x)) === normKey(subOf(first)); });
+  var name = sameSub ? rowTitle(first) : norm(titleOf(first));
+  var common = variantBits(first).filter(function(v){
+    return items.every(function(x){ return variantBits(x).map(normKey).indexOf(normKey(v)) >= 0; });
+  });
+  // 제품명에 이미 들어 있는 값(18년 등)은 되풀이하지 않는다
+  var vs = common.filter(function(v){ return name.indexOf(v) < 0; });
+
+  var h = '<div class="card '+(isOwned?"owned":"")+(first.status==="gone"?" gone":"")+(open?" open":"")+'">'
+    // 체크로 오가는 것은 위시↔보유뿐이다. 시음과 소비는 자리만 맞춰 둔다.
+    // 마셔 본 것이나 내보낸 것을 잘못 눌러 보유로 되돌아가면 안 된다.
+    // 되돌리려면 항목을 눌러 편집 화면에서 상태를 고른다.
+    + (first.status === "tasted"
+        ? '<span class="chk taste" aria-hidden="true">🥃</span>'
+        : first.status === "gone"
+        ? '<span class="chk taste" aria-hidden="true">↗</span>'
+        : '<button class="chk" data-chk="'+esc(ids)+'" aria-label="보유 여부"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 7"/></svg></button>')
+    // 사진이 있을 때만 자리를 만든다. 빈 네모가 줄줄이 있으면 목록이 지저분하다.
+    + (ph ? '<button class="ph" data-ph="'+esc(ph)+'" aria-label="사진 크게 보기"></button>' : '')
+    + '<button class="body" data-open="'+esc(p.key)+'">'
+    +   '<span class="t">'+esc(name)
+    +     (vs.length ? '<span class="vr">'+esc(vs.join(" · "))+'</span>' : '')
+    +   '</span>'
+    +   '<span class="rt">'+right+'</span>'
+    + '</button>'
+    + '<span class="car">'+(open?"▾":"▸")+'</span>'
+    + '</div>';
+
+  return open ? h + detailHTML(items, c) : h;
+}
+
+/** 구입 기록 하나하나 — 언제 어디서 얼마에 샀는지. */
+/** 이 병이 아로마 자료에 있는 제품인가. **없으면 null 이다 — 지어내지 않는다.**
+ *  독립병입·싱글캐스크·배치별로 갈리는 것은 같은 이름이라도 맛이 다르다. */
+function whiskyFor(it){
+  var hay = itemText(it);
+  for(var i = 0; i < WHISKY.length; i++){
+    var w = WHISKY[i];
+    for(var j = 0; j < w.k.length; j++){ if(hay.indexOf(w.k[j]) >= 0) return w; }
+  }
+  return null;
+}
+
+/** 펼친 항목 맨 위의 향 프로필. 아로마 키트의 번호 그대로라 키트로 바로 맡아 볼 수 있다.
+ *  **가진 자료가 향뿐이므로 향이라고 적는다.** 마시지도 않고 "입에서 꿀맛" 이라고
+ *  적어 주는 것은 노트가 아니라 지어내기다. */
+function aromaNoteHTML(items, c){
+  if(!c.taste) return "";
+  var w = null;
+  for(var i = 0; i < items.length && !w; i++) w = whiskyFor(items[i]);
+  if(!w) return '<div class="arnote none">향 자료가 아직 없는 병입니다</div>';
+
+  var byFam = {};
+  w.a.forEach(function(n){
+    var f = famOf(n);
+    if(!byFam[f.k]) byFam[f.k] = { ko:f.ko, list:[] };
+    byFam[f.k].list.push(n);
+  });
+  var h = '<div class="arnote"><div class="arnh">향 프로필 · ' + esc(w.ko)
+        + '<span class="arnc">' + w.a.length + '가지</span></div>';
+  AROMA_FAM.forEach(function(f){
+    var g = byFam[f.k];
+    if(!g) return;
+    h += '<div class="arnrow"><span class="arnf">' + esc(g.ko) + '</span>'
+       +   '<span class="arnb">'
+       +     g.list.map(function(n){
+             var a = aromaOf(n);
+             return '<button class="arpill" data-aroma="' + n + '">'
+                  + '<b>' + n + '</b> ' + esc(a.ko) + '</button>';
+           }).join("")
+       +   '</span></div>';
+  });
+  return h + '</div>';
+}
+
+function detailHTML(items, c){
+  // 향 프로필은 이 제품의 이야기다. 구입 기록마다 되풀이할 것이 아니라 맨 위에 한 번.
+  var h = '<div class="det">' + aromaNoteHTML(items, c);
+  items.forEach(function(it){
+    var line = [];
+    if(it.date) line.push(esc(it.date));
+    if(it.shop) line.push(esc(it.shop));
+    var q = Number(it.qty)||1, up = Number(it.price)||0;
+    if(it.status === "tasted"){
+      var TU = (c.taste && c.taste.unit) || "잔";
+      var ml = Number(it.ml) || (c.taste && c.taste.mlDefault) || 0;
+      line.push(up ? won(up) + (q>1 ? ' × '+q+esc(TU) : '') : '값 미입력');
+      if(ml) line.push(q>1 ? (ml*q)+'ml ('+ml+'ml × '+q+')' : ml+'ml');
+    } else if(it.status === "owned" || it.status === "gone"){
+      line.push(up ? won(up) + (q>1 ? ' × '+q+esc(c.unit) : '') : '구입가 미입력');
+    } else {
+      line.push((it.estLo && it.estHi ? won(it.estLo)+" ~ "+won(it.estHi) : won(estMid(it))) + ' 예상');
+    }
+
+    var gonebits = [];
+    if(it.status === "tasted"){
+      if(Number(it.rate)) gonebits.push(starText(Number(it.rate)));
+      if(it.dispWho) gonebits.push(esc(it.dispWho));
+    }
+    if(it.status === "gone"){
+      gonebits.push(esc(whyLabel(it.dispWhy) || "소비"));
+      if(it.dispDate) gonebits.push(esc(it.dispDate));
+      if(it.dispWho) gonebits.push(esc(it.dispWho));
+      if(it.dispPrice) gonebits.push(won(it.dispPrice)
+        + (q > 1 ? ' × '+q+esc(c.unit) : '') + ' 판매');
+    }
+
+    // 배치넘버처럼 병마다 다른 값은 묶는 기준이 아니라 이 줄에서 드러내야 한다.
+    // 여기 없으면 아래 extra 에 섞여 작은 글씨로 파묻힌다.
+    var marks = [];
+    (c.markKeys || []).forEach(function(k){
+      var v = it.f && it.f[k], f = fieldOf(c, k);
+      if(v && String(v).trim()) marks.push('<span class="bno">'+esc(f ? f.l : k)+' '+esc(v)+'</span>');
+    });
+
+    var extra = [];
+    c.fields.forEach(function(f){
+      if(f.k===c.titleKey || f.k===c.subKey || f.k===c.groupKey) return;
+      if((c.markKeys || []).indexOf(f.k) >= 0) return;
+      // 구분값은 위 금색 줄에 이미 있다. 아래에 또 적으면 같은 말이 두 번이다.
+      if((c.variantKeys || []).indexOf(f.k) >= 0) return;
+      var v = it.f && it.f[f.k];
+      if(!v || v === "미평가" || v === "미확인") return;
+      // 체크 항목은 값 자체가 말이다. 이름까지 붙이면 "한정판 한정판" 이 된다.
+      extra.push(f.t === "check" ? esc(v) : esc(f.l)+' '+esc(v));
+    });
+
+    // 같은 이름으로 묶여 있으니, 이 한 병이 무엇이 다른지가 먼저 나와야 한다.
+    var spec = specBits(it);
+
+    h += '<div class="detrow">'
+       +   '<div class="dl">'
+       +     (spec.length ? '<div class="dv">'+esc(spec.join(' · '))+'</div>' : '')
+       +     '<div class="d1">'+marks.join('')+line.join(' · ')+'</div>'
+       +     (gonebits.length ? '<div class="d2 gone">'+gonebits.join(' · ')+'</div>' : '')
+       +     (extra.length ? '<div class="d2">'+extra.join(' · ')+'</div>' : '')
+       +     (it.memo ? '<div class="d2 memo">'+esc(it.memo)+'</div>' : '')
+       +   '</div>'
+       +   '<button class="edit" data-edit="'+it.id+'" aria-label="편집"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>'
+       + '</div>';
+  });
+  return h + '</div>';
+}
+
+function findItem(id){
+  for(var i=0;i<S.items.length;i++){ if(S.items[i].id===id) return S.items[i]; }
+  return null;
+}
+
+/* =========================================================
+   바텀 시트
+   ========================================================= */
+/* 닫는 시늉이 끝난 뒤 내용을 비운다. 비우기 전에 다른 시트를 열면 그 예약을
+   취소해야 한다 — 안 그러면 방금 연 화면이 260ms 뒤에 지워진다. */
+var sheetClear = null;
+function openSheet(html){
+  clearTimeout(sheetClear);
+  document.getElementById("sheetInner").innerHTML = html;
+  document.getElementById("scrim").classList.add("on");
+  document.getElementById("sheet").classList.add("on");
+  document.getElementById("sheet").scrollTop = 0;
+}
+function closeSheet(){
+  document.getElementById("scrim").classList.remove("on");
+  document.getElementById("sheet").classList.remove("on");
+  clearTimeout(sheetClear);
+  sheetClear = setTimeout(function(){ document.getElementById("sheetInner").innerHTML = ""; }, 260);
+}
+document.getElementById("scrim").onclick = closeSheet;
+
+function field(label, id, val, type, ph, listId){
+  return '<label class="f"><span class="l">'+esc(label)+'</span>'
+    + '<input class="inp" id="'+id+'" type="'+(type||"text")+'" value="'+esc(val==null?"":val)+'" placeholder="'+esc(ph||"")+'"'
+    + (type==="number"?' inputmode="numeric"':'')
+    + (listId?' list="'+esc(listId)+'" autocomplete="off"':'') + '></label>';
+}
+
+/** 이미 적어 둔 값들 — 브랜드처럼 되풀이해 쓰는 칸의 자동완성 후보. */
+function valuesFor(catId, pick){
+  var seen = {}, out = [];
+  itemsOf(catId).forEach(function(it){
+    var v = norm(pick(it));
+    // 보기에 똑같은 값이 후보에 두 번 뜨면 어느 쪽을 골라야 할지 알 수 없다
+    if(v && !seen[normKey(v)]){ seen[normKey(v)] = 1; out.push(v); }
+  });
+  return out.sort(function(a,b){ return a.localeCompare(b,"ko"); });
+}
+function dataList(id, values){
+  if(!values || !values.length) return "";
+  return '<datalist id="'+esc(id)+'">'
+    + values.map(function(v){ return '<option value="'+esc(v)+'"></option>'; }).join("")
+    + '</datalist>';
+}
+function selectField(label, id, val, opts){
+  // 예전에 고른 값이 목록에서 빠졌더라도 그대로 남겨 둔다. 저장 때 지워지지 않게.
+  var list = opts.slice();
+  if(val && list.indexOf(String(val)) < 0) list.unshift(String(val));
+  var o = list.map(function(x){
+    return '<option value="'+esc(x)+'"'+(String(val)===String(x)?" selected":"")+'>'+(x===""?"—":esc(x))+'</option>';
+  }).join("");
+  return '<label class="f"><span class="l">'+esc(label)+'</span><select class="inp" id="'+id+'">'+o+'</select></label>';
+}
+
+/** 예/아니오 항목. 켜면 f.on 에 적힌 말이 값으로 들어가 목록에도 그대로 보인다. */
+/** 켜고 끄는 칸. 다른 칸과 생김새를 맞춘다 — 이름이 위, 상자가 아래.
+ *  체크 상자를 이름 옆에 붙이면 그 칸만 다르게 생겨서 줄이 어긋나 보인다. */
+function checkField(label, id, on, checked){
+  return '<label class="f"><span class="l">'+esc(label)+'</span>'
+    + '<span class="inp chkbox"><input type="checkbox" id="'+id+'" data-on="'+esc(on)+'"'+(checked?" checked":"")+'></span>'
+    + '</label>';
+}
+function headHTML(title){
+  return '<div class="sheethead"><h2>'+esc(title)+'</h2>'
+    + '<button class="iconbtn" id="xClose"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>';
+}
+
+/* ---------- 항목 ---------- */
+function sheetItem(id, focusPrice, tmpl){
+  var it = id ? findItem(id) : null;
+  var c  = cat(it ? it.cat : UI.cat);
+  var isNew = !it;
+  if(isNew){
+    it = { id:null, cat:c.id, status:"wish", prio:2, qty:1, estLo:"", estHi:"", price:"", date:"", shop:"", memo:"", f:{} };
+    // 기존 항목에서 불러온 경우 — 무엇을 샀는지만 채우고 구입 정보는 비워 둔다
+    if(tmpl){
+      it.f = JSON.parse(JSON.stringify(tmpl.f || {}));
+      it.prio = tmpl.prio || 2;
+      it.estLo = tmpl.estLo; it.estHi = tmpl.estHi;
+      it.status = "owned";
+      // 같은 제품을 다른 날 또 산 것이다. 사진을 다시 찍게 하지 않는다.
+      if(tmpl.ph) it.ph = tmpl.ph;
+    }
+  }
+
+  var h = headHTML(isNew ? c.name+" 추가" : "항목 편집") + '<div class="sheetbody">';
+  // 시음은 taste 를 켜 둔 카테고리(위스키)에만 나온다. 음반에는 뜻이 없다.
+  var T = c.taste;
+  h += '<div class="seg g" id="segStatus">'
+     +  '<button data-v="wish" class="'+(it.status==="wish"?"on":"")+'">위시</button>'
+     +  '<button data-v="owned" class="'+(it.status==="owned"?"on":"")+'">보유</button>'
+     +  (T ? '<button data-v="tasted" class="'+(it.status==="tasted"?"on":"")+'">'+esc(T.label)+'</button>' : '')
+     +  '<button data-v="gone" class="'+(it.status==="gone"?"on":"")+'">소비</button></div>';
+
+  // 여섯 칸 격자에 늘어놓는다. f.g 가 몇 칸을 차지할지고, 없으면 2(한 줄에 셋)다.
+  // 한 칸에 하나씩 세로로 쌓으면 위스키처럼 적을 것이 많은 취미는 화면이 한없이 길어진다.
+  h += '<div class="fgrid">';
+  c.fields.forEach(function(f){
+    var v = it.f ? it.f[f.k] : "", inner;
+    if(f.t === "check") inner = checkField(f.l, "ff_"+f.k, f.on || "예", !!v);
+    // 빈 칸을 둔 목록은 비워 둘 수 있게, 아니면 마지막 값(미평가 등)을 기본으로
+    else if(f.t === "select") inner = selectField(f.l, "ff_"+f.k, v || (f.o.indexOf("") >= 0 ? "" : f.o[f.o.length-1]), f.o);
+    else {
+      var lid = "dl_"+f.k;
+      inner = dataList(lid, valuesFor(c.id, function(x){ return x.f && x.f[f.k]; }))
+            + field(f.l, "ff_"+f.k, v, "text", "", lid);
+    }
+    var g = Math.max(1, Math.min(12, Number(f.g) || 4));
+    h += '<div class="fcell" style="grid-column:span '+g+'">'+inner+'</div>';
+  });
+  // 우선순위와 예상가도 같은 격자 안이다. 그래야 지역 옆에 한 줄로 선다.
+  h += '<div class="fcell" style="grid-column:span 4">'
+     +   '<label class="f"><span class="l">우선순위</span><select class="inp" id="fPrio">'
+     +   '<option value="1"'+(it.prio==1?" selected":"")+'>1순위</option>'
+     +   '<option value="2"'+(it.prio==2?" selected":"")+'>2순위</option>'
+     +   '<option value="3"'+(it.prio==3?" selected":"")+'>3순위</option></select></label>'
+     + '</div>'
+     // 예상가는 한 칸이다. 하한·상한 두 칸은 적을 때마다 두 번 묻는 셈이었다.
+     // estMid() 로 보여 주고 저장할 때 위아래를 같은 값으로 맞춘다.
+     + '<div class="fcell" style="grid-column:span 4">'
+     +   field("예상가","fEst", estMid(it) || null, "number", "50000")
+     + '</div>';
+  h += '</div>';
+  h += '<div class="two">'+field("구입가 ("+c.unit+"당)","fPrice",it.price,"number","실제 지불액")+field("수량","fQty",it.qty,"number","1")+'</div>';
+  h += dataList("dl_shop", valuesFor(c.id, function(x){ return x.shop; }));
+  h += '<div class="two">'+field("구입일","fDate",it.date,"date")
+     + field("구입처","fShop",it.shop,"text","예스24 / 면세점","dl_shop")+'</div>';
+
+  // 시음 — 마셔만 본 기록. 별점이 요점이다.
+  if(T){
+    h += '<div id="tastBox" class="'+(it.status==="tasted"?"":"hide")+'">'
+       +   '<div class="two">'
+       +     selectField("별점","fRate", it.rate ? String(it.rate) : "",
+               ["","5","4","3","2","1"].map(function(v){ return v ? v+" "+starText(Number(v)) : ""; }))
+       +     field(T.ml || "잔 용량(ml)","fMl", it.ml, "number", String(T.mlDefault || 30))
+       +   '</div>'
+       + '</div>';
+  }
+
+  // 소비 — 상태가 "소비" 일 때만 보인다
+  // 소비 수량은 따로 묻지 않는다. 위의 수량 칸이 곧 "몇 개를 소비하는지" 다.
+  // 칸을 둘로 두었더니 사용자가 수량 쪽을 고치고 소비 수량은 그대로 둬서,
+  // 세 병 중 두 병이 소리 없이 사라졌다. 세는 칸은 하나여야 한다.
+  h += '<div id="dispBox" class="'+(it.status==="gone"?"":"hide")+'">'
+     +   selectField("소비 사유","fWhy", whyLabel(it.dispWhy) || "음용", ["음용","선물","판매","기타"])
+     +   '<div class="two">'+field("소비일","fDDate", it.dispDate, "date")
+     +     field("판매가 ("+c.unit+"당)","fDPrice", it.dispPrice, "number","판매한 경우만")+'</div>'
+     + '</div>';
+
+  // 누구와 — 소비(선물·음용)와 시음이 함께 쓴다. 사람 이름 후보도 한 곳에 모인다.
+  h += dataList("dl_who", valuesFor(c.id, function(x){ return x.dispWho; }))
+     + '<div id="whoBox" class="'+(it.status==="gone"||it.status==="tasted"?"":"hide")+'">'
+     +   field("누구와 · 누구에게","fWho", it.dispWho, "text","함께 마신 사람, 선물 받은 사람","dl_who")
+     + '</div>';
+
+  // 사진 — 메모 바로 위. 무엇을 샀는지 다 적고 나서 붙이는 것이 손에 맞는다.
+  // 이미 올린 사진을 다시 쓸 수 있어야 한다. 같은 술을 다른 날 또 샀을 뿐인데
+  // 사진을 다시 찍어 올리면 같은 그림이 여러 벌 쌓인다.
+  var bank = photoBank(c.id);
+  h += '<div class="f"><span class="l">사진</span><div class="phrow">'
+     +   '<span class="phprev" id="phPrev"></span>'
+     +   '<input type="file" id="phFile" accept="image/*" style="display:none">'
+     +   '<button type="button" class="nbtn" id="phPick">새 사진</button>'
+     +   (bank.length ? '<button type="button" class="nbtn" id="phBankBtn">올린 것 중에</button>' : '')
+     +   '<button type="button" class="nbtn" id="phDrop">빼기</button>'
+     + '</div>'
+     + (bank.length
+        ? '<div class="phbank hide" id="phBank">'
+          + bank.map(function(b){
+              return '<button type="button" class="phcell" data-bank="'+esc(b.ph)+'">'
+                   +   '<span class="pt" data-ph="'+esc(b.ph)+'"></span>'
+                   +   '<span class="pl">'+esc(b.name)+'</span></button>';
+            }).join("")
+          + '</div>'
+        : '')
+     + '</div>';
+
+  h += '<label class="f"><span class="l">메모</span><textarea class="inp" id="fMemo" placeholder="상태, 특이사항, 개봉 여부 등">'+esc(it.memo)+'</textarea></label>';
+  h += '<div class="btnrow">'+(isNew?"":'<button class="btn danger" id="bDel">삭제</button>')+'<button class="btn" id="bSave">'+(isNew?"추가":"저장")+'</button></div></div>';
+
+  openSheet(h);
+  var status = it.status;
+  // 사진은 저장을 눌러야 붙는다. 고르자마자 넣으면 취소하고 나가도 남는다.
+  var phId = it.ph || "", phNew = null;
+  var phPrev = document.getElementById("phPrev");
+  var setPrev = function(src){
+    if(src){ phPrev.style.backgroundImage = "url(" + src + ")"; phPrev.classList.add("on"); }
+    else { phPrev.style.backgroundImage = ""; phPrev.classList.remove("on"); }
+  };
+  if(phId) phGet(phId).then(function(rec){ if(rec && rec.t) setPrev(rec.t); });
+  // 고른 것에 테두리를 둘러 둔다 — 어느 것을 골랐는지 보여야 한다
+  var markBank = function(){
+    [].forEach.call(document.querySelectorAll("[data-bank]"), function(b){
+      b.classList.toggle("pick", !phNew && b.getAttribute("data-bank") === phId);
+    });
+  };
+  var phFile = document.getElementById("phFile");
+  document.getElementById("phPick").onclick = function(){ phFile.click(); };
+  document.getElementById("phDrop").onclick = function(){
+    phNew = null; phId = ""; setPrev(""); markBank();
+  };
+  var bankBtn = document.getElementById("phBankBtn");
+  if(bankBtn) bankBtn.onclick = function(){
+    var box = document.getElementById("phBank");
+    box.classList.toggle("hide");
+    if(!box.classList.contains("hide")){ fillThumbs(); markBank(); }
+  };
+  [].forEach.call(document.querySelectorAll("[data-bank]"), function(b){
+    b.onclick = function(){
+      // 같은 사진을 여러 항목이 함께 쓴다. 한 벌만 두고 번호만 가리킨다.
+      phNew = null;
+      phId = b.getAttribute("data-bank");
+      markBank();
+      phGet(phId).then(function(rec){ if(rec && rec.t) setPrev(rec.t); });
+      toast("저장을 누르면 이 사진이 붙습니다");
+    };
+  });
+  markBank();
+  phFile.onchange = function(){
+    var file = phFile.files && phFile.files[0];
+    phFile.value = "";
+    if(!file) return;
+    toast("사진을 줄이는 중…");
+    shrinkBoth(file).then(function(rec){
+      phNew = rec; setPrev(rec.t); markBank();
+      toast("저장을 누르면 사진이 붙습니다");
+    }).catch(function(e){ toast(String(e && e.message || e)); });
+  };
+  document.getElementById("xClose").onclick = closeSheet;
+  [].forEach.call(document.querySelectorAll("#segStatus button"), function(b){
+    b.onclick = function(){
+      status = b.getAttribute("data-v");
+      [].forEach.call(document.querySelectorAll("#segStatus button"), function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      showFor(status);
+      var dd = document.getElementById("fDDate");
+      if(status === "gone" && dd && !dd.value) dd.value = new Date().toISOString().slice(0,10);
+      var td = document.getElementById("fDate");
+      if(status === "tasted" && td && !td.value) td.value = new Date().toISOString().slice(0,10);
+    };
+  });
+  /** 상태에 따라 보이는 칸과 칸 이름을 맞춘다.
+   *  시음은 사는 게 아니라 마시는 것이라 "구입일 · 구입처 · 구입가" 가 말이 안 된다. */
+  function showFor(st){
+    var show = function(id, on){ var e = document.getElementById(id); if(e) e.className = on ? "" : "hide"; };
+    show("dispBox", st === "gone");
+    show("tastBox", st === "tasted");
+    show("whoBox",  st === "gone" || st === "tasted");
+    var t = (st === "tasted" && T) ? T : null;
+    relabel("fDate",  t ? t.when  : "구입일");
+    relabel("fShop",  t ? t.where : "구입처");
+    relabel("fPrice", t ? t.cost  : "구입가 ("+c.unit+"당)");
+    relabel("fQty",   t ? t.unit+" 수"
+                        : st === "gone" ? "소비 수량 ("+(Number(it.qty)||1)+c.unit+" 중)"
+                        : "수량");
+  }
+  function relabel(id, text){
+    var e = document.getElementById(id);
+    var l = e && e.parentElement && e.parentElement.querySelector(".l");
+    if(l) l.textContent = text;
+  }
+  showFor(it.status);
+  if(focusPrice) setTimeout(function(){ var p=document.getElementById("fPrice"); if(p){ p.focus(); try{p.select();}catch(e){} } }, 320);
+
+  /** 예상가 한 칸에서 위아래 값을 만든다. 고친 적이 없으면 원래 범위 그대로. */
+  function estFrom(old){
+    var el = document.getElementById("fEst");
+    var v = el && el.value !== "" ? Number(el.value) : null;
+    if(v === null || isNaN(v)) return { lo:null, hi:null };
+    if(v === estMid(old)) return { lo:old.estLo==null?v:old.estLo, hi:old.estHi==null?v:old.estHi };
+    return { lo:v, hi:v };
+  }
+
+  document.getElementById("bSave").onclick = function(){
+    var f = {};
+    c.fields.forEach(function(fd){
+      var el = document.getElementById("ff_"+fd.k);
+      if(!el){ f[fd.k] = ""; return; }
+      // norm() 으로 넣어야 앞으로 들어오는 값은 꼴이 한 가지로 모인다.
+      // trim() 만으로는 자모가 갈라진 한글이 그대로 남는다.
+      f[fd.k] = (fd.t === "check")
+        ? (el.checked ? (fd.on || "예") : "")
+        : norm(el.value);
+    });
+    if(!f[c.titleKey]){
+      toast(c.fields.filter(function(x){return x.k===c.titleKey;})[0].l + "을(를) 입력하세요"); return;
+    }
+    var num = function(idv){
+      var el = document.getElementById(idv);
+      if(!el || el.value === "") return null;
+      var n = Number(el.value); return isNaN(n) ? null : n;
+    };
+    var rec = {
+      id: it.id || uid(), cat: c.id, status: status, u: now(),
+      prio: Number(document.getElementById("fPrio").value) || 2,
+      // 고치지 않았으면 원래 범위를 살려 둔다. 열었다 저장했다고
+      // "45,000 ~ 55,000" 이 한 숫자로 뭉개지면 안 된다.
+      estLo: estFrom(it).lo, estHi: estFrom(it).hi,
+      price: num("fPrice"), qty: num("fQty") || 1,
+      date: document.getElementById("fDate").value,
+      shop: norm(document.getElementById("fShop").value),
+      memo: document.getElementById("fMemo").value.trim(),
+      f: f
+    };
+    if(status === "gone"){
+      rec.dispWhy   = document.getElementById("fWhy").value;
+      rec.dispDate  = document.getElementById("fDDate").value;
+      rec.dispPrice = rec.dispWhy === "판매" ? num("fDPrice") : null;
+    }
+    if(status === "tasted"){
+      // "5 ★★★★★" 처럼 저장돼 있어도 앞의 숫자만 쓴다
+      var rv = document.getElementById("fRate");
+      rec.rate = rv ? (parseInt(rv.value, 10) || null) : null;
+      // 비워 두면 기본 잔 용량으로 친다. 매번 30을 치게 하지 않는다.
+      rec.ml = num("fMl") || (c.taste && c.taste.mlDefault) || null;
+    }
+    // 함께한 사람은 소비와 시음이 같이 쓴다
+    if(status === "gone" || status === "tasted"){
+      rec.dispWho = norm(document.getElementById("fWho").value);
+    }
+    // 사진 — 새로 고른 것이 있으면 새 번호로 넣는다. 뺐으면 아무것도 안 적는다.
+    var phWas = it.ph || "";
+    if(phNew){ var nid = uid(); phPut(nid, phNew); rec.ph = nid; }
+    else if(phId){ rec.ph = phId; }
+
+    // 여러 병 중 일부만 소비한 경우: 남는 만큼은 그대로 두고 소비한 만큼만 뗀다.
+    var split = null;
+    if(status === "gone" && it.id && it.status !== "gone"){
+      var oq = Number(it.qty) || 1;
+      var dq = Math.max(1, Math.min(oq, Number(rec.qty) || oq));
+      if(dq < oq){
+        split = JSON.parse(JSON.stringify(rec));
+        split.id = it.id;                 // 남는 것이 원래 기록을 이어받는다
+        split.status = it.status;         // 소비하기 전 상태 그대로
+        split.qty = oq - dq;
+        delete split.dispWhy; delete split.dispDate;
+        delete split.dispWho; delete split.dispPrice;
+        rec.id = uid();                   // 소비한 것은 새 기록
+        rec.qty = dq;
+      }
+    }
+
+    if(split){
+      for(var j=0;j<S.items.length;j++){ if(S.items[j].id===split.id){ S.items[j]=split; break; } }
+      S.items.push(rec);
+    } else if(it.id){
+      for(var i=0;i<S.items.length;i++){ if(S.items[i].id===it.id){ S.items[i]=rec; break; } }
+    } else S.items.push(rec);
+    // 바꿔 끼웠거나 뺐으면 옛 사진은 버린다. 아무도 안 쓰는 것만 지운다.
+    if(phWas && phWas !== rec.ph) phDropUnused(phWas);
+    save(); closeSheet(); render();
+    toast(split ? rec.qty+esc(c.unit)+"만 소비로 옮겼습니다 (남은 "+split.qty+esc(c.unit)+")"
+        : it.id ? "저장했습니다" : "추가했습니다");
+  };
+
+  var del = document.getElementById("bDel");
+  if(del) del.onclick = function(){
+    if(!confirm("이 항목을 삭제할까요?\n\n" + titleOf(it))) return;
+    S.items = S.items.filter(function(x){ return x.id !== it.id; });
+    S.tomb[it.id] = tombTime(it);
+    if(it.ph) phDropUnused(it.ph);
+    save(); closeSheet(); render(); toast("삭제했습니다");
+  };
+}
+
+/* ---------- 추가: 기존에서 불러오기 or 새로 ---------- */
+function sheetPick(){
+  var c = cat(UI.cat);
+  var all = productsOf(itemsOf(c.id));
+
+  /* 찾을 때는 normKey() 를 거쳐야 한다. 맥·아이폰이 한글을 자모로 쪼개 적어 두는 일이
+     있어서, 그냥 견주면 **목록에 뻔히 있는 것도 "찾는 것이 없습니다" 가 된다.**
+     찾는 자리는 목록 화면과 같아야 한다 — 거기서 브랜드로 찾히던 것이
+     여기서 안 찾히면 고장 난 줄 안다. */
+  function match(p, q){
+    var it = p.items[0];
+    var hay = normKey(rowTitle(it) + " " + variantBits(it).join(" ") + " " + (it.memo || "")
+            + " " + Object.keys(it.f || {}).map(function(k){ return it.f[k]; }).join(" "));
+    return hay.indexOf(q) >= 0;
+  }
+
+  function rowsHTML(q){
+    var list = q ? all.filter(function(p){ return match(p, q); }) : all;
+    if(!list.length) return '<div class="empty"><div class="sm">찾는 것이 없습니다.</div></div>';
+    return list.slice(0, 40).map(function(p){
+      var it = p.items[0];
+      var vs = variantBits(it).filter(function(v){ return rowTitle(it).indexOf(v) < 0; });
+      var qty = p.items.reduce(function(a, x){ return a + (Number(x.qty) || 1); }, 0);
+      return '<button class="pickrow" data-pick="' + esc(it.id) + '"'
+           + ' data-pick-ph="' + esc(photoOf(p.items)) + '">'
+           +   '<span class="pn">' + esc(rowTitle(it))
+           +     (vs.length ? '<span class="vr">' + esc(vs.join(" · ")) + '</span>' : '')
+           +   '</span>'
+           +   '<span class="pm">' + esc(STATUS_LABEL[it.status] || "") + ' ' + qty + esc(c.unit) + '</span>'
+           + '</button>';
+    }).join("");
+  }
+
+  function bindPicks(){
+    [].forEach.call(document.querySelectorAll("[data-pick]"), function(b){
+      b.onclick = function(){
+        var tmpl = findItem(b.getAttribute("data-pick"));
+        var gph = b.getAttribute("data-pick-ph");
+        // 고른 줄이 묶음의 첫 기록이라 사진이 다른 기록에 붙어 있을 수 있다.
+        // 그대로 두면 목록에는 사진이 보이는데 불러오면 안 따라온다.
+        // 원본을 건드리면 안 된다 — 첫 기록에 없던 사진이 생겨 버린다.
+        if(tmpl && gph && !tmpl.ph){
+          tmpl = JSON.parse(JSON.stringify(tmpl));
+          tmpl.ph = gph;
+        }
+        sheetItem(null, true, tmpl);
+      };
+    });
+  }
+
+  /* 찾는 말이 바뀌면 **목록만** 갈아 끼운다. 화면을 통째로 다시 그리면
+     찾는 칸 자체가 새로 만들어지면서 조합 중이던 한글이 끊긴다 —
+     "야마자키" 를 치면 "야마자ㅋ이" 가 들어간다. 목록 화면에서 겪은 것과 같은 일이다. */
+  function drawList(q){
+    var box = document.getElementById("picklist");
+    if(!box) return;
+    box.innerHTML = rowsHTML(q);
+    bindPicks();
+  }
+
+  // 그 취미의 설명은 여기 둔다. 무엇을 어떻게 적는지가 궁금한 순간이 바로 지금이다.
+  // 목록 화면에 늘 띄워 두면 자리만 먹고, 정작 적을 때는 안 보인다.
+  var h = '<div class="note">'
+    +   (c.note ? c.note + '<hr>' : '')
+    +   '이미 적어 둔 것에서 고르면 <b>무엇을 샀는지</b>가 채워집니다. 구입일·구입가만 새로 넣으시면 됩니다.'
+    + '</div>'
+    + '<button class="btn" id="pNew" style="width:100%;margin:10px 0 4px">새로 등록</button>';
+  if(!all.length){
+    h += '<div class="empty"><div class="sm">아직 등록된 ' + esc(c.name) + '이(가) 없습니다.</div></div>';
+  } else {
+    h += '<div class="searchrow" style="margin-top:12px">'
+       +   '<input class="search" id="pq" placeholder="이름 · 브랜드 · 메모로 찾기">'
+       + '</div>'
+       + '<div class="picklist" id="picklist">' + rowsHTML("") + '</div>';
+  }
+
+  openSheet(headHTML(c.name + " 추가") + '<div class="sheetbody">' + h + '</div>');
+  document.getElementById("xClose").onclick = closeSheet;
+  document.getElementById("pNew").onclick = function(){ sheetItem(null); };
+  bindPicks();
+  var qi = document.getElementById("pq");
+  if(qi) qi.oninput = function(){ drawList(normKey(this.value)); };
+}
+
+/* ---------- 카테고리 ---------- */
+function sheetCategory(id){
+  var c = id ? cat(id) : null;
+  var isNew = !c;
+  var fields = c ? JSON.parse(JSON.stringify(c.fields)) : [
+    { k:"title", l:"이름", t:"text" }, { k:"sub", l:"분류 / 브랜드", t:"text" }
+  ];
+
+  function draw(){
+    var h = headHTML(isNew ? "새 취미 추가" : "취미 설정") + '<div class="sheetbody">';
+    h += '<div class="note" style="margin-bottom:14px">항목 이름은 첫 번째 칸, 그 아래 보조 표시는 두 번째 칸의 값이 사용됩니다. 나머지 칸은 자유롭게 추가하세요.</div>';
+    h += field("취미 이름","cName", c?c.name:"", "text","예: 만년필, 시계, 커피");
+    h += field("세는 단위","cUnit", c?c.unit:"개", "text","개 / 자루 / 병");
+    h += '<div style="font-size:12px;color:var(--fg2);font-weight:600;margin:16px 0 8px">기록할 항목</div>';
+    fields.forEach(function(f,i){
+      h += '<div class="fieldrow"><input class="inp fLbl" data-i="'+i+'" value="'+esc(f.l)+'" placeholder="항목 이름">'
+         + (fields.length>2 && i>1 ? '<button data-rm="'+i+'">−</button>' : '<button style="opacity:.25" disabled>−</button>')
+         + '</div>';
+    });
+    if(fields.length < 9) h += '<button class="addfield" id="addF">+ 기록 항목 추가</button>';
+    h += '<div class="btnrow">'
+       + (isNew || (c && c.builtin) ? "" : '<button class="btn danger" id="cDel">삭제</button>')
+       + '<button class="btn" id="cSave">'+(isNew?"추가":"저장")+'</button></div></div>';
+
+    openSheet(h);
+    document.getElementById("xClose").onclick = closeSheet;
+    function sync(){
+      [].forEach.call(document.querySelectorAll(".fLbl"), function(el){
+        fields[Number(el.getAttribute("data-i"))].l = el.value;
+      });
+    }
+    [].forEach.call(document.querySelectorAll("[data-rm]"), function(b){
+      b.onclick = function(){ sync(); fields.splice(Number(b.getAttribute("data-rm")),1); draw(); };
+    });
+    var af = document.getElementById("addF");
+    if(af) af.onclick = function(){ sync(); fields.push({ k:"x"+uid().slice(-5), l:"", t:"text" }); draw(); };
+
+    document.getElementById("cSave").onclick = function(){
+      sync();
+      var name = document.getElementById("cName").value.trim();
+      var unit = document.getElementById("cUnit").value.trim() || "개";
+      if(!name){ toast("취미 이름을 입력하세요"); return; }
+      var clean2 = fields.filter(function(f){ return f.l.trim(); });
+      if(!clean2.length){ toast("기록 항목을 최소 1개 입력하세요"); return; }
+
+      if(isNew){
+        S.cats.push({
+          id:"c"+uid(), name:name, short:name.slice(0,4), unit:unit, u:now(),
+          ord: S.cats.length, titleKey: clean2[0].k, subKey: clean2[1]?clean2[1].k:clean2[0].k,
+          builtin:false, note:"", fields: clean2
+        });
+        UI.cat = S.cats[S.cats.length-1].id; UI.filter="all"; UI.q="";
+      } else {
+        // 손수 고친 카테고리는 앱이 기본 정의로 되돌리지 않는다
+        c.custom = true;
+        c.name=name; c.short=name.slice(0,4); c.unit=unit; c.fields=clean2; c.u=now();
+        // 제목·부제는 그 항목이 사라졌을 때만 다시 고른다. 항목 순서만 바꿨는데
+        // 카드 제목이 딴 값으로 튀는 것을 막는다. 그룹 머리글로 쓰는 항목은 제외한다.
+        var keys = {}; clean2.forEach(function(f){ keys[f.k] = 1; });
+        var pool = clean2.filter(function(f){ return f.k !== c.groupKey; });
+        if(!pool.length) pool = clean2;
+        if(!keys[c.titleKey]) c.titleKey = pool[0].k;
+        if(!keys[c.subKey])   c.subKey   = (pool[1] || pool[0]).k;
+      }
+      save(); closeSheet(); render();
+      toast(isNew ? "취미를 추가했습니다" : "저장했습니다");
+    };
+
+    var cd = document.getElementById("cDel");
+    if(cd) cd.onclick = function(){
+      var n = itemsOf(c.id).length;
+      if(!confirm('"'+c.name+'" 카테고리와 등록된 '+n+'개 항목이 모두 삭제됩니다. 진행할까요?')) return;
+      itemsOf(c.id).forEach(function(x){ S.tomb[x.id] = tombTime(x); });
+      S.items = S.items.filter(function(x){ return x.cat !== c.id; });
+      S.cats  = S.cats.filter(function(x){ return x.id !== c.id; });
+      S.tomb[c.id] = tombTime(c);
+      UI.cat = S.cats[0].id;
+      save(); closeSheet(); render(); toast("삭제했습니다");
+    };
+  }
+  draw();
+}
+
+/* ---------- 클라우드 연결 ---------- */
+function sheetCloud(){
+  var cfgText = CFG.config ? JSON.stringify(CFG.config, null, 2) : "";
+  var h = headHTML("클라우드 연결") + '<div class="sheetbody">';
+
+  h += '<div class="note">거래처관리 프로그램과 <b>같은 Firebase 프로젝트</b>를 쓰되, 데이터 경로만 <code>hobby/…</code> 로 분리합니다. 고객 정보 경로와는 섞이지 않습니다.</div>';
+
+  h += '<div class="note">설정은 이미 심어져 있습니다. 아래는 손수 바꿔야 할 때만 쓰세요.</div>';
+
+  h += '<ol class="steps">'
+     + '<li>Firebase 콘솔 → <b>Authentication → 로그인 방법</b> 에서 <b>Google</b>이 사용 설정돼 있어야 합니다.</li>'
+     + '<li><b>Authentication → 설정 → 승인된 도메인</b> 에 이 앱의 주소가 들어 있어야 합니다.</li>'
+     + '<li>Realtime Database → 규칙에 <code>hobby</code> 노드가 있어야 합니다.</li>'
+     + '<li>상단 배지가 <b>로그인</b>이면 눌러서 구글 계정으로 로그인합니다. 기기마다 한 번씩입니다.</li>'
+     + '</ol>';
+
+  h += '<label class="f"><span class="l">firebaseConfig (JSON 또는 JS 객체)</span>'
+     + '<textarea class="inp mono" id="fbCfg" placeholder=\'{\n  "apiKey": "...",\n  "authDomain": "...",\n  "databaseURL": "https://....firebaseio.com",\n  "projectId": "..."\n}\'>'+esc(cfgText)+'</textarea></label>';
+  h += field("데이터 경로","fbRoot", CFG.root, "text", "hobby/collection");
+
+  var am = CFG.auth || "google";
+  h += '<div class="seg" id="segAuth">'
+     + '<button data-v="google" class="'+(am==="google"?"on":"")+'">구글 로그인</button>'
+     + '<button data-v="anon" class="'+(am==="anon"?"on":"")+'">익명 인증</button>'
+     + '<button data-v="none" class="'+(am==="none"?"on":"")+'">인증 없음</button></div>';
+
+  var st = SYNC.state === "ok" ? "연결됨" : (SYNC.state === "err" ? "오류 — "+esc(SYNC.msg)
+          : (SYNC.state === "offline" ? "오프라인 (연결 복구 시 자동 반영)" : "미설정"));
+  h += '<div class="note" style="margin-top:2px">상태: <b>'+st+'</b></div>';
+
+  h += '<div class="btnrow">'
+     + (CFG.config ? '<button class="btn ghost" id="fbOff">해제</button>' : '')
+     + '<button class="btn" id="fbSave">연결하고 동기화</button></div></div>';
+
+  openSheet(h);
+  document.getElementById("xClose").onclick = closeSheet;
+
+  var authMode = am;
+  [].forEach.call(document.querySelectorAll("#segAuth button"), function(b){
+    b.onclick = function(){
+      authMode = b.getAttribute("data-v");
+      [].forEach.call(document.querySelectorAll("#segAuth button"), function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+    };
+  });
+
+  document.getElementById("fbSave").onclick = function(){
+    var raw = document.getElementById("fbCfg").value.trim();
+    var root = document.getElementById("fbRoot").value.trim() || "hobby/collection";
+    if(!raw){ toast("firebaseConfig 를 붙여넣으세요"); return; }
+
+    var cfg = null;
+    try{
+      var t = raw.replace(/^\s*(const|var|let)\s+\w+\s*=\s*/, "").replace(/;\s*$/, "");
+      cfg = JSON.parse(t);
+    }catch(e){
+      try{ cfg = (new Function("return (" + raw.replace(/^\s*(const|var|let)\s+\w+\s*=\s*/, "").replace(/;\s*$/, "") + ")"))(); }
+      catch(e2){ cfg = null; }
+    }
+    if(!cfg || typeof cfg !== "object" || !cfg.databaseURL){
+      toast("databaseURL 이 포함된 설정이 아닙니다"); return;
+    }
+    if(/[.#$\[\]]/.test(root.replace(/\//g,""))){ toast("경로에 . # $ [ ] 는 쓸 수 없습니다"); return; }
+
+    CFG.config = cfg; CFG.root = root; CFG.auth = authMode; delete CFG.anon; saveCfg();
+    if(FB.ref){ FB.ref.off(); FB.ref = null; }
+    closeSheet();
+    fbStart().then(function(ok){ if(ok) toast("연결되었습니다"); });
+  };
+
+  var off = document.getElementById("fbOff");
+  if(off) off.onclick = function(){
+    if(!confirm("연결을 해제할까요?\n기기의 데이터는 그대로 남고, 클라우드 데이터도 지워지지 않습니다.")) return;
+    if(FB.ref){ FB.ref.off(); FB.ref = null; }
+    CFG = { config:null, root:"hobby/collection", auth:"google" }; saveCfg();
+    FB.ready = false; setSync("off"); closeSheet(); render(); toast("연결을 해제했습니다");
+  };
+}
+
+/* ---------- 탭 순서 ---------- */
+function sheetOrder(){
+  var list = S.cats.slice().sort(function(a,b){
+    return (a.ord==null?99:a.ord) - (b.ord==null?99:b.ord);
+  });
+  var h = headHTML("탭 순서") + '<div class="sheetbody">'
+    + '<div class="note">아래 화살표로 옮기면 아래쪽 탭 순서가 바뀝니다. 다른 기기에도 함께 반영됩니다.</div>'
+    + '<div class="ordlist">';
+  list.forEach(function(c, i){
+    h += '<div class="ordrow">'
+       +   '<span class="on">'+esc(c.name)+'</span>'
+       +   '<span class="oc">'+productsOf(itemsOf(c.id)).length+'종</span>'
+       +   '<button class="obtn" data-mv="'+esc(c.id)+'" data-dir="-1"'+(i===0?' disabled':'')+' aria-label="위로">▲</button>'
+       +   '<button class="obtn" data-mv="'+esc(c.id)+'" data-dir="1"'+(i===list.length-1?' disabled':'')+' aria-label="아래로">▼</button>'
+       + '</div>';
+  });
+  h += '</div></div>';
+
+  openSheet(h);
+  document.getElementById("xClose").onclick = closeSheet;
+  [].forEach.call(document.querySelectorAll("[data-mv]"), function(b){
+    b.onclick = function(){
+      if(b.hasAttribute("disabled")) return;
+      moveCat(b.getAttribute("data-mv"), Number(b.getAttribute("data-dir")));
+    };
+  });
+}
+
+/* ---------- 메뉴 ---------- */
+/* 이름이 깨진 항목 찾기
+
+   한글은 "자모가 모여" 한 글자가 된다. 조합이 끊긴 채로 저장되면
+   "야마자ㅋ이" 처럼 자모가 홀로 남는다. 보기에는 티가 안 나도
+   찾기가 안 걸려서 "목록에 있는데 왜 안 나오지" 가 된다.
+
+   **쪼개져 저장된 것(NFD)은 깨진 것이 아니다.** norm() 으로 모으면 멀쩡해진다.
+   그래서 모아 본 뒤에도 홀로 남는 자모만 깨진 것으로 센다.
+
+   메모는 안 본다 — "ㅋㅋ" 처럼 일부러 적는 자리다. */
+var LONE_JAMO = /[㄰-㆏ᄀ-ᇿꥠ-꥿ힰ-퟿]/;
+function brokenBits(it){
+  var c = cat(it.cat), out = [];
+  Object.keys(it.f || {}).forEach(function(k){
+    var v = norm(it.f[k]);
+    if(v && LONE_JAMO.test(v)){
+      var fd = (c.fields || []).filter(function(f){ return f.k === k; })[0];
+      out.push({ k:k, l:(fd && fd.l) || k, v:v });
+    }
+  });
+  return out;
+}
+/** 어느 글자가 홀로 남았는지 눈에 띄게. 안 그러면 "하쿠슈 12ㄴ년" 에서
+ *  무엇이 잘못됐는지 찾느라 눈이 한참 헤맨다. */
+function markJamo(v){
+  return esc(v).replace(new RegExp(LONE_JAMO.source, "g"), function(ch){
+    return '<b class="jm">' + ch + '</b>';
+  });
+}
+function brokenItems(){
+  var out = [];
+  S.items.forEach(function(it){
+    var bits = brokenBits(it);
+    if(bits.length) out.push({ it:it, bits:bits });
+  });
+  return out;
+}
+
+function sheetBroken(){
+  var bad = brokenItems();
+  var h = headHTML("이름 점검") + '<div class="sheetbody">';
+  if(!bad.length){
+    h += '<div class="note">이름이 깨진 항목은 없습니다.<hr>'
+       + '한글 자모가 홀로 남은 항목을 찾습니다. 예전에 입력하다 조합이 끊긴 것이 있으면 여기 나옵니다.</div>';
+  } else {
+    h += '<div class="note"><b>' + bad.length + '개</b>의 항목에서 한글 자모가 홀로 남아 있습니다.'
+       + '<hr>적을 때 조합이 끊긴 것입니다. 보기에는 멀쩡해 보여도 <b>찾기에 안 걸립니다.</b>'
+       + ' 눌러서 그 칸을 다시 쳐 주세요.</div>'
+       + '<div class="picklist">';
+    bad.forEach(function(b){
+      h += '<button class="pickrow" data-fix="' + esc(b.it.id) + '">'
+         +   '<span class="pn">' + esc(rowTitle(b.it))
+         +     '<span class="vr">' + b.bits.map(function(x){
+                 return esc(x.l) + ' · ' + markJamo(x.v);
+               }).join(" / ") + '</span>'
+         +   '</span>'
+         +   '<span class="pm">' + esc(cat(b.it.cat).name) + '</span>'
+         + '</button>';
+    });
+    h += '</div>';
+  }
+  h += '</div>';
+  openSheet(h);
+  document.getElementById("xClose").onclick = closeSheet;
+  [].forEach.call(document.querySelectorAll("[data-fix]"), function(btn){
+    btn.onclick = function(){ sheetItem(btn.getAttribute("data-fix")); };
+  });
+}
+
+function sheetMenu(){
+  var c = cat(UI.cat);
+  var h = headHTML("메뉴") + '<div class="menu">'
+    + mbtn("mRefresh", '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>',
+           "새로고침",
+           "앱과 내용을 새로 받습니다 · 버전 " + esc(BUILD === "__BU" + "ILD__" ? "개발본" : BUILD))
+    + mbtn("mResync", '<svg viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 000-9 6 6 0 00-11.6 1.6A3.7 3.7 0 006.5 19z"/><path d="M12 12v5"/><path d="M9.5 14.5L12 12l2.5 2.5"/></svg>',
+           "클라우드만 다시 받기", "앱은 그대로 두고 연결만 다시 맺습니다")
+    + mbtn("mTheme",
+           theme() === "light"
+             ? '<svg viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z"/></svg>'
+             : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>',
+           theme() === "light" ? "어둡게 보기" : "밝게 보기",
+           theme() === "light" ? "지금은 밝은 화면입니다" : "지금은 어두운 화면입니다")
+    + mbtn("mCloud", '<svg viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 000-9 6 6 0 00-11.6 1.6A3.7 3.7 0 006.5 19z"/></svg>',
+           "클라우드 연결",
+           cloudReady() ? "Firebase · " + esc(CFG.root) : "Firebase 설정을 넣으면 어디서나 같은 내용을 봅니다")
+    + mbtn("mCat", '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+           '"'+esc(c.name)+'" 설정', "기록 항목과 단위를 바꿉니다")
+    + mbtn("mNewCat", '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+           "새 취미 추가", "카메라·골프처럼 모으는 것을 늘립니다")
+    + mbtn("mOrd", '<svg viewBox="0 0 24 24"><path d="M8 6l-4 4h8z"/><path d="M16 18l4-4h-8z"/></svg>',
+           "탭 순서", S.cats.map(function(x){ return x.name; }).join(" · "))
+    + mbtn("mFix", '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>',
+           "이름 점검", (function(){
+             var n = brokenItems().length;
+             return n ? n + "개의 이름에서 한글 자모가 홀로 남아 있습니다" : "이름이 깨진 항목을 찾습니다";
+           })())
+    + mbtn("mExp", '<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>',
+           "데이터 내보내기", "JSON 파일로 백업")
+    + mbtn("mImp", '<svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M4 17v3h16v-3"/></svg>',
+           "데이터 가져오기", "백업 파일 내용을 현재 데이터와 병합")
+    + mbtn("mPaste", '<svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M9 4h6"/><path d="M10 12h4M10 16h4"/></svg>',
+           "붙여넣어 가져오기", "파일 고르기가 막힐 때 글을 그대로 붙여넣습니다")
+    + mbtn("mCsv", '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+           "표로 내보내기 (CSV)", "현재 탭 목록을 엑셀에서 열 수 있게")
+    + mbtn("mReset", '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
+           "음반 추천 목록 복원", "추천 28장을 위시리스트에 다시 채웁니다")
+    + mbtn("mWipe", '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>',
+           "전체 삭제", "모든 기기와 클라우드에서 지워집니다", true)
+    + '</div>';
+  openSheet(h);
+  document.getElementById("xClose").onclick = closeSheet;
+
+  document.getElementById("mRefresh").onclick = reloadApp;
+  document.getElementById("mResync").onclick  = refreshNow;
+  document.getElementById("mTheme").onclick = function(){
+    var t = theme() === "light" ? "dark" : "light";
+    setTheme(t); closeSheet();
+    toast(t === "light" ? "밝은 화면으로 바꿨습니다" : "어두운 화면으로 바꿨습니다");
+  };
+  document.getElementById("mCloud").onclick = sheetCloud;
+  document.getElementById("mCat").onclick    = function(){ sheetCategory(UI.cat); };
+  document.getElementById("mNewCat").onclick = function(){ sheetCategory(null); };
+  document.getElementById("mOrd").onclick   = sheetOrder;
+  document.getElementById("mFix").onclick   = sheetBroken;
+  document.getElementById("mExp").onclick   = doExport;
+  document.getElementById("mImp").onclick   = function(){ document.getElementById("fileIn").click(); };
+  document.getElementById("mPaste").onclick = sheetPaste;
+  document.getElementById("mCsv").onclick   = doCsv;
+  document.getElementById("mReset").onclick = function(){
+    if(!confirm("추천 음반 28장을 위시리스트에 다시 추가할까요?\n(이미 있는 앨범은 건너뜁니다)")) return;
+    var have = {};
+    itemsOf("lp").forEach(function(x){ have[(x.f.artist||"")+"|"+(x.f.title||"")] = 1; });
+    var n = 0;
+    seedItems().forEach(function(x){
+      if(!have[x.f.artist+"|"+x.f.title]){
+        x.id = uid(); x.u = now(); S.items.push(x); n++;
+      }
+    });
+    save(); closeSheet(); UI.cat = "lp"; render();
+    toast(n ? n+"장을 추가했습니다" : "이미 모두 등록되어 있습니다");
+  };
+  document.getElementById("mWipe").onclick = function(){
+    if(!confirm("모든 항목이 삭제됩니다."
+      + (cloudReady() ? "\n클라우드에 연결되어 있으므로 다른 기기에서도 함께 사라집니다." : "")
+      + "\n되돌릴 수 없습니다. 진행할까요?")) return;
+    S.items.forEach(function(x){ S.tomb[x.id] = tombTime(x); });
+    S.cats.forEach(function(c2){ if(!c2.builtin) S.tomb[c2.id] = tombTime(c2); });
+    S.items = [];
+    S.cats = freshState().cats;
+    S.cats.forEach(function(c2){ c2.u = now(); });
+    save(); closeSheet(); UI.cat = S.cats[0].id; render(); toast("전체 삭제했습니다");
+  };
+}
+function mbtn(id, svg, title, desc, warn){
+  return '<button id="'+id+'" class="'+(warn?"warn":"")+'">'+svg
+    + '<span class="mt"><span>'+title+'</span><span class="d">'+desc+'</span></span></button>';
+}
+
+/** 붙여넣어 가져오기. 아이폰에서 파일 고르기가 막히거나 파일을 옮기기 번거로울 때 쓴다. */
+function sheetPaste(){
+  var h = headHTML("붙여넣어 가져오기") + '<div class="sheetbody">'
+    + '<div class="note">백업 글(JSON)을 통째로 붙여넣고 <b>가져오기</b>를 누르세요.'
+    + ' 지금 있는 내용과 합쳐지고, 같은 항목은 나중에 고친 쪽이 남습니다.</div>'
+    + '<label class="f"><span class="l">붙여넣을 글</span>'
+    + '<textarea class="inp mono" id="pasteBox" placeholder=\'{"v":3,"cats":[],"items":[ … ]}\'></textarea></label>'
+    + '<div class="btnrow"><button class="btn ghost" id="pasteClear">지우기</button>'
+    + '<button class="btn" id="pasteGo">가져오기</button></div></div>';
+  openSheet(h);
+  document.getElementById("xClose").onclick = closeSheet;
+  document.getElementById("pasteClear").onclick = function(){
+    var t = document.getElementById("pasteBox"); t.value = ""; t.focus();
+  };
+  document.getElementById("pasteGo").onclick = function(){
+    importJson(document.getElementById("pasteBox").value);
+  };
+}
+
+/* ---------- 파일 입출력 ---------- */
+function download(name, text, mime){
+  var blob = new Blob(["﻿"+text], {type:(mime||"application/json")+";charset=utf-8"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
+}
+function stamp(){
+  var d = new Date(), p = function(n){ return (n<10?"0":"")+n; };
+  return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+}
+function doExport(){
+  download("수집노트_백업_"+stamp()+".json", JSON.stringify(S,null,2));
+  closeSheet(); toast("백업 파일을 저장했습니다");
+}
+function doCsv(){
+  var c = cat(UI.cat);
+  var head = ["상태","우선순위"].concat(c.fields.map(function(f){ return f.l; }))
+             .concat(["수량","예상가 하한","예상가 상한","구입가","합계","구입일","구입처","메모"]);
+  var rows = [head];
+  itemsOf(c.id).forEach(function(x){
+    var q = Number(x.qty)||1;
+    rows.push([x.status==="owned"?"보유":"위시", PRIO[x.prio]||""]
+      .concat(c.fields.map(function(f){ return (x.f&&x.f[f.k])||""; }))
+      .concat([q, x.estLo||"", x.estHi||"", x.price||"", (Number(x.price)||0)*q, x.date||"", x.shop||"", x.memo||""]));
+  });
+  var csv = rows.map(function(r){
+    return r.map(function(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }).join(",");
+  }).join("\r\n");
+  download(c.name+"_목록_"+stamp()+".csv", csv, "text/csv");
+  closeSheet(); toast("CSV로 내보냈습니다");
+}
+/** 백업 글(JSON)을 현재 내용과 합친다. 파일에서 읽든 붙여넣든 여기로 온다.
+ *  왜 안 됐는지 말해 줘야 한다 — "읽을 수 없습니다" 만 뜨면 손쓸 데가 없다. */
+function importJson(text){
+  var d;
+  try{ d = JSON.parse(String(text||"")); }
+  catch(e){ toast("JSON 이 아닙니다. 글이 잘려 들어오지 않았는지 보세요"); return false; }
+  if(!d || !d.items || !d.cats){ toast("수집 노트 백업 형식이 아닙니다"); return false; }
+  var before = S.items.length;
+  if(!confirm("가져올 항목 "+(d.items.length||0)+"개를 지금 내용과 합칩니다.\n같은 항목은 더 나중에 고친 쪽이 남습니다. 진행할까요?")) return false;
+  S = mergeState(S, d); save(); closeSheet(); render();
+  var added = S.items.length - before;
+  toast(added > 0 ? added+"개를 넣었습니다" : "새로 들어온 것이 없습니다 (이미 있는 항목)");
+  return true;
+}
+
+document.getElementById("fileIn").onchange = function(e){
+  var f = e.target.files && e.target.files[0];
+  if(!f) return;
+  var fr = new FileReader();
+  fr.onload = function(){ importJson(fr.result); };
+  fr.onerror = function(){ toast("파일을 읽지 못했습니다"); };
+  fr.readAsText(f);
+  e.target.value = "";
+};
+
+/* ---------- 시작 ---------- */
+document.getElementById("btnMenu").onclick = sheetMenu;
+document.getElementById("cloudBadge").onclick = function(){
+  if(SYNC.state === "login") signInGoogle();
+  else if(SYNC.state === "err" || SYNC.state === "offline") refreshNow();
+  else sheetCloud();
+};
+
+load();
+applyTheme(theme());
+// 처음 뜨는 탭은 맨 앞 탭이다. 순서를 바꾸면 앞으로 온 것이 열린다.
+if(S.cats.length) UI.cat = S.cats[0].id;
+UI.filter = firstChip(UI.cat);
+render();
+setSync(cloudReady() ? "busy" : "off");
+if(cloudReady()) fbStart();
+
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "visible" && cloudReady() && !FB.ready) fbStart();
+});
+window.addEventListener("beforeunload", saveLocal);
+</script>
+</body>
+</html>
