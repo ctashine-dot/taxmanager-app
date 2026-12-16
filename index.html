@@ -370,35 +370,13 @@ body.dark-mode .julgae-num-input:focus{background:#1e2333}
 #page-clients .client-table-wrap .inline-edit{border:0;border-radius:0;background:transparent;padding:3px 2px;box-shadow:none}
 #page-clients .client-table-wrap .inline-edit:hover{background:#f5f9ff}
 #page-clients .client-table-wrap .inline-edit:focus{background:#fff;box-shadow:inset 0 0 0 2px #2d6bcf}
-/* ── 거래처 목록: 한 업체 = 두 줄. 상호는 두 줄을 합친 한 칸, 옆에 정보 두 줄 (엑셀 셀 병합처럼) */
 #page-clients .client-table-wrap{overflow-x:auto}
-#page-clients .client-table-wrap table{display:grid;grid-template-columns:[chk] auto [nm] auto [ca] auto [cb] auto [cc] auto [cd] auto [ce] auto;width:max-content;min-width:0;border-collapse:separate}
-#page-clients .client-table-wrap thead,#page-clients .client-table-wrap tbody{display:contents}
-#page-clients .client-table-wrap thead tr,#page-clients .client-table-wrap tbody tr.client-row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;grid-template-rows:auto auto}
-#page-clients .client-table-wrap thead tr{border-bottom:1px solid #c9ced6}
-#page-clients .client-table-wrap tbody tr.client-row{border-bottom:1px solid #c9ced6}
-#page-clients .client-table-wrap th,#page-clients .client-table-wrap tbody tr.client-row>td{box-sizing:border-box;min-width:0;border-right:1px solid #eef0f3;align-content:center}
-/* 위 칸 (대표자·수임유형·인격·과세유형) */
-#page-clients .client-table-wrap tr.client-row>td[data-label="대표자"],#page-clients .client-table-wrap thead th:nth-child(2){grid-area:1/ca}
-#page-clients .client-table-wrap tr.client-row>td[data-label="수임유형"],#page-clients .client-table-wrap thead th:nth-child(3){grid-area:1/cb}
-#page-clients .client-table-wrap tr.client-row>td[data-label="인격"],#page-clients .client-table-wrap thead th:nth-child(4){grid-area:1/cc}
-#page-clients .client-table-wrap tr.client-row>td[data-label="과세유형"],#page-clients .client-table-wrap thead th:nth-child(5){grid-area:1/cd/2/span 2}
-/* 아래 칸 (담당자·수수료·상태·CMS·등급) */
-#page-clients .client-table-wrap tr.client-row>td[data-label="담당자"],#page-clients .client-table-wrap thead th:nth-child(6){grid-area:2/ca}
-#page-clients .client-table-wrap tr.client-row>td[data-label="수수료"],#page-clients .client-table-wrap thead th:nth-child(7){grid-area:2/cb}
-#page-clients .client-table-wrap tr.client-row>td[data-label="상태"],#page-clients .client-table-wrap thead th:nth-child(8){grid-area:2/cc}
-#page-clients .client-table-wrap tr.client-row>td[data-label="CMS"],#page-clients .client-table-wrap thead th:nth-child(9){grid-area:2/cd}
-#page-clients .client-table-wrap tr.client-row>td[data-label="등급"],#page-clients .client-table-wrap thead th:nth-child(10){grid-area:2/ce}
-/* 위 칸과 아래 칸 사이는 옅은 선, 업체와 업체 사이는 진한 선 */
-#page-clients .client-table-wrap tr.client-row>td[data-label="대표자"],#page-clients .client-table-wrap tr.client-row>td[data-label="수임유형"],#page-clients .client-table-wrap tr.client-row>td[data-label="인격"],#page-clients .client-table-wrap tr.client-row>td[data-label="과세유형"],#page-clients .client-table-wrap thead th:nth-child(n+2):nth-child(-n+5){border-bottom:1px solid #eef0f3}
-#page-clients .client-table-wrap tr.client-row>td[data-label="등급"],#page-clients .client-table-wrap tr.client-row>td[data-label="과세유형"],#page-clients .client-table-wrap thead th:nth-child(5),#page-clients .client-table-wrap thead th:nth-child(10){border-right:0}
-#page-clients .client-table-wrap thead th:nth-child(11),#page-clients .client-table-wrap tr.client-row>td:last-child:not([data-label]){display:none}
-/* 일괄선택 칸, 상호 칸: 두 줄을 합친 한 칸 */
-#page-clients .client-table-wrap tr.client-row>td:first-child:not([data-label]):not(:has(>.td-name)){grid-area:1/chk/3}
-#page-clients .client-table-wrap tr.client-row>td:has(>.td-name),#page-clients .client-table-wrap thead th:nth-child(1){grid-area:1/nm/3;display:flex;flex-direction:column;justify-content:center;position:sticky;left:0;z-index:2;background:#fff;box-shadow:inset -1px 0 0 #dfe3e8}
-#page-clients .client-table-wrap thead th:nth-child(1){background:#f4f5f7;z-index:3}
-#page-clients .client-table-wrap tbody tr.client-row>td{padding:4px 6px;white-space:nowrap}
-#page-clients .client-table-wrap tbody tr.client-row.expanded,#page-clients .client-table-wrap tbody tr.client-row.expanded>td:has(>.td-name){background:#e8f0fe}
+#page-clients .client-table-wrap table{width:max-content;min-width:0}
+#page-clients .client-table-wrap tbody tr.client-row>td{padding:5px 6px;white-space:nowrap;vertical-align:middle}
+/* 상호 열은 왼쪽에 고정 */
+#page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-name),#page-clients .client-table-wrap thead tr>th:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:inset -1px 0 0 #e3e6eb}
+#page-clients .client-table-wrap thead tr>th:first-child{background:#f4f5f7;z-index:3}
+#page-clients .client-table-wrap tbody tr.client-row.expanded>td:has(>.td-name){background:#e8f0fe}
 /* 짧은 항목(대표자·유형·인격·과세유형·담당자·상태·CMS·등급)은 가운데 정렬. 상호는 왼쪽, 수수료는 그대로 */
 #page-clients .client-table-wrap tr.client-row>td[data-label="대표자"],#page-clients .client-table-wrap tr.client-row>td[data-label="수임유형"],#page-clients .client-table-wrap tr.client-row>td[data-label="인격"],#page-clients .client-table-wrap tr.client-row>td[data-label="과세유형"],#page-clients .client-table-wrap tr.client-row>td[data-label="담당자"],#page-clients .client-table-wrap tr.client-row>td[data-label="상태"],#page-clients .client-table-wrap tr.client-row>td[data-label="CMS"],#page-clients .client-table-wrap tr.client-row>td[data-label="등급"],#page-clients .client-table-wrap thead th:nth-child(2),#page-clients .client-table-wrap thead th:nth-child(3),#page-clients .client-table-wrap thead th:nth-child(4),#page-clients .client-table-wrap thead th:nth-child(5),#page-clients .client-table-wrap thead th:nth-child(6),#page-clients .client-table-wrap thead th:nth-child(8),#page-clients .client-table-wrap thead th:nth-child(9),#page-clients .client-table-wrap thead th:nth-child(10){text-align:center}
 #page-clients .client-table-wrap thead th:nth-child(2)>div,#page-clients .client-table-wrap thead th:nth-child(3)>div,#page-clients .client-table-wrap thead th:nth-child(4)>div,#page-clients .client-table-wrap thead th:nth-child(5)>div,#page-clients .client-table-wrap thead th:nth-child(6)>div,#page-clients .client-table-wrap thead th:nth-child(8)>div,#page-clients .client-table-wrap thead th:nth-child(9)>div,#page-clients .client-table-wrap thead th:nth-child(10)>div{justify-content:center}
@@ -429,18 +407,19 @@ body.dark-mode .julgae-num-input:focus{background:#1e2333}
 /* 메모/이력·수정 버튼 줄 */
 #page-clients .expand-inner>div[style*="margin-left:auto"]{grid-column:1/-1;display:flex!important;justify-content:flex-end;padding:3px 8px;border-bottom:0}
 #page-clients .expand-inner>div[style*="margin-left:auto"] .btn-sm{color:#2d6bcf!important}
-/* 펼친 상세·검색 결과 없음 줄은 표 전체 폭 */
-#page-clients .client-table-wrap tbody>tr:not(.client-row){display:block;grid-column:1/-1}
-#page-clients .client-table-wrap tbody>tr:not(.client-row)>td{display:block}
 /* 펼친 상세는 화면 폭 안에서 줄바꿈 (펼칠 때 표가 넓어지지 않게) */
 #page-clients .client-table-wrap tr.expand-row>td>*{width:0;min-width:min(100%,calc(100vw - 40px));box-sizing:border-box;position:sticky;left:0}
 @media (max-width:768px){
-  #page-clients .client-table-wrap tbody tr.client-row>td{padding:3px 5px;font-size:12px}
-  /* 상호 칸은 좁게, 길면 줄바꿈 */
-  #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-name){white-space:normal;min-width:110px;max-width:140px}
+  #page-clients .client-table-wrap tbody tr.client-row>td{padding:4px 5px;font-size:12px}
+  /* 상호 칸은 좁게, 버튼은 다음 줄로 */
+  #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-name){white-space:normal;min-width:120px;max-width:150px}
   #page-clients .client-table-wrap .td-name{font-size:12.5px}
 }
 body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-name){background:#1e1e30}
+/* ── 신고리스트 수수료: 보라색 대신 검은 글자 (직전 금액을 미리 채운 칸은 저장 전이라 회색) */
+#page-julgae .julgae-num-input[data-jni$="_fee"]:not([style*="#e65100"]),#page-julgae .julgae-num-input[data-jni$="_feeSeongsi"]:not([style*="#e65100"]),#page-julgae .julgae-num-input[data-jni*="_fee2"]:not([style*="#e65100"]){color:#222!important;font-weight:400!important}
+#page-julgae .julgae-num-input[data-jni*="_fee"][data-prefill]{color:#999!important}
+#page-julgae div[onclick^="applyBosuFee"],#page-julgae div[onclick^="jmfApplyRec"]{color:#222!important;background:transparent!important;border-radius:0!important;padding:0 4px!important}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
