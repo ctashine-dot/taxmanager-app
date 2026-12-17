@@ -468,6 +468,12 @@ body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-
 #page-julgae table td.jgA .julgae-num-input:focus,#page-julgae table td.jgB .julgae-num-input:focus{background:#fff}
 body.dark-mode #page-julgae table th.jgA,body.dark-mode #page-julgae table td.jgA{background:#1c2433!important}
 body.dark-mode #page-julgae table th.jgB,body.dark-mode #page-julgae table td.jgB{background:#2a2618!important}
+/* ── 신고리스트 매출·소득률 증감: 값 옆 같은 줄에 작게 */
+#page-julgae td:has(>.j-rv){padding:0!important;vertical-align:middle}
+#page-julgae .j-rv{display:flex;align-items:center;white-space:nowrap}
+#page-julgae .j-rv>.julgae-num-input{flex:1 1 auto;width:auto;min-width:0}
+#page-julgae .j-chg{flex:none;font-size:9px;font-weight:400;line-height:1;padding:0 4px 0 1px;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+#page-julgae .j-mgd{margin-left:3px;font-size:9px;font-weight:400;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
@@ -8061,9 +8067,9 @@ function renderJulgae() {
           ${(_monthlyFeeRec&&_monthlyFeeRec!==getFeeForYM(c,currentYM())?`<div onclick="jmfApplyRec(${c.id},${_monthlyFeeRec})" style="font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:1px 4px;cursor:pointer;margin-top:1px;text-align:right" title="보수표 추천: ${_monthlyFeeRec.toLocaleString()}원">💡${_monthlyFeeRec.toLocaleString()}</div>`:'')}
         </td>
         ${isIncomeType?`
-          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'revenue',v.revenue)}${revAuxBadge}${_revChg!==null?`<div class="j-auxb"><span style="font-size:9px;color:${_revChg>0?'#2e7d32':'#c62828'}" title="직전 매출 대비 증감">${_revChg>0?'▲':_revChg<0?'▼':''}${Math.abs(_revChg)}%</span></div>`:''}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${_revChg!==null?`<div class="j-rv">${niInput(c.id,'revenue',v.revenue)}<span class="j-chg" style="color:${_revChg>0?'#2e7d32':_revChg<0?'#c62828':'#777'}" title="직전 매출 대비 증감">${_revChg>0?'▲':_revChg<0?'▼':''}${Math.abs(_revChg)}%</span></div>`:niInput(c.id,'revenue',v.revenue)}${revAuxBadge}</td>
           <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_income']?'display:none':''}">${niInput(c.id,'income',v.income)}</td>
-          <td class="jgA" style="text-align:center;padding:4px;font-size:12px;font-weight:700;${hc['j_col_margin']?'display:none':''}${margin!==null?(Number(margin)<0?';color:#e53935':';color:#2e7d32'):';color:#ccc'}">${margin!==null?margin+'%':'-'}${(()=>{const d=julgaeRatioDelta(period,c.id,v);if(d.key!=='incomeRate'||d.delta==null)return'';return`<div class="j-mgd" title="${esc(d.prevLabel)} ${d.prev}% → ${d.cur[d.key]}%" style="font-size:9.5px;font-weight:400;line-height:1.2;color:${d.alert?'#c62828':'#777'}">${d.delta>0?'▲':d.delta<0?'▼':''}${Math.abs(d.delta)}%p</div>`;})()}</td>
+          <td class="jgA" style="text-align:center;padding:4px;font-size:12px;font-weight:700;white-space:nowrap;${hc['j_col_margin']?'display:none':''}${margin!==null?(Number(margin)<0?';color:#e53935':';color:#2e7d32'):';color:#ccc'}">${margin!==null?margin+'%':'-'}${(()=>{const d=julgaeRatioDelta(period,c.id,v);if(d.key!=='incomeRate'||d.delta==null)return'';return`<span class="j-mgd" title="${esc(d.prevLabel)} ${d.prev}% → ${d.cur[d.key]}%" style="color:${d.alert?'#c62828':'#777'}">${d.delta>0?'▲':d.delta<0?'▼':''}${Math.abs(d.delta)}%p</span>`;})()}</td>
           <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_taxamt']?'display:none':''}">${isMemberRow?'':niInput(c.id,'totalTax',v.totalTax)}</td>
           <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_paytax']?'display:none':''}">${isMemberRow?'':niInput(c.id,'payTax',v.payTax)}</td>
           ${(()=>{const _effRT=v.residentTax||Math.round((v.totalTax||0)*0.1);const _isAuto=!v.residentTax&&v.totalTax>0;return`<td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_resident']?'display:none':''}">${isMemberRow?'':niInput(c.id,'residentTax',_effRT,_isAuto?'color:#9e9e9e;':'')}</td>`;})()}
