@@ -442,6 +442,12 @@ body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-
 #page-clients .client-table-wrap thead th input#crs-inline,#page-julgae thead th input#jrs-inline{width:4.6em!important;min-width:0;padding:3px 4px!important}
 #page-clients .client-table-wrap thead th:nth-child(2){width:auto!important}
 #page-clients .client-table-wrap thead th input#cns-inline{width:8em!important;min-width:0}
+/* ── 신고리스트 기장·상담·결재 체크칸: 작고 간단하게 (누르는 범위는 넓게 유지) */
+#page-julgae .chk.jchk{position:relative;width:16px!important;height:16px!important;border:1px solid #b0b4ba!important;border-radius:3px!important;background:#fff!important;font-size:11px;line-height:1;font-weight:700}
+#page-julgae .chk.jchk::after{content:'';position:absolute;inset:-8px}
+#page-julgae .chk.jchk.on{border-color:#43a047!important;color:#2e7d32!important}
+#page-julgae .chk.jchk.on[style*="#1565c0"]{border-color:#1565c0!important;color:#1565c0!important}
+#page-julgae .chk.jchk.on[style*="#1565c0"]{font-size:10px}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
@@ -7732,8 +7738,8 @@ function renderJulgae() {
       ${G.julgaeBulkMode?'<th style="width:32px"><input type="checkbox" onclick="if(this.checked){G.julgaeBulkSelected=(window._julgaeVisible||[]).map(c=>c.id)}else{G.julgaeBulkSelected=[]};renderJulgae()"></th>':''}
       <th style="width:28px;position:sticky;left:${_numLeft}px;z-index:3;background:#f8f9ff">번</th>
       <th class="j-sname" style="padding:4px 6px;width:130px;left:${_nameLeft}px;background:#f8f9ff">${_inlineSearchInput({gField:'julgaeSearch',value:G.julgaeSearch,placeholder:'상호',renderName:'renderJulgae',inputId:'jns-inline',pageField:'julgaePage'})}</th>
-      <th style="width:80px;padding:3px 4px;${_hcStyle('j_rep')}"><div style="display:flex;align-items:center">${_inlineSearchInput({gField:'julgaeRepSearch',value:G.julgaeRepSearch,placeholder:'대표자',renderName:'renderJulgae',inputId:'jrs-inline',pageField:'julgaePage'})}</div></th>
-      <th style="width:75px;padding:4px 6px;${_hcStyle('j_manager')}"><div style="display:flex;align-items:center">${filterPopupBtn('julgaeManagers','담당자')}</div></th>
+      <th style="width:80px;padding:3px 4px;text-align:center;${_hcStyle('j_rep')}"><div style="display:flex;align-items:center;justify-content:center">${_inlineSearchInput({gField:'julgaeRepSearch',value:G.julgaeRepSearch,placeholder:'대표자',renderName:'renderJulgae',inputId:'jrs-inline',pageField:'julgaePage'})}</div></th>
+      <th style="width:75px;padding:4px 6px;text-align:center;${_hcStyle('j_manager')}"><div style="display:flex;align-items:center;justify-content:center">${filterPopupBtn('julgaeManagers','담당자')}</div></th>
       <th style="width:62px;text-align:center;padding:3px;${_hcStyle('j_book')}"><div style="display:flex;flex-direction:column;align-items:center;gap:2px">${julgaeCycleBtn('julgaeBookFilter','기장')}</div></th>
       <th style="width:62px;text-align:center;padding:3px;${_hcStyle('j_consul')}"><div style="display:flex;flex-direction:column;align-items:center;gap:2px">${julgaeCycleBtn('julgaeConsulFilter','상담')}</div></th>
       <th style="width:62px;text-align:center;padding:3px;${_hcStyle('j_done')}"><div style="display:flex;flex-direction:column;align-items:center;gap:2px">${julgaeCycleBtn('julgaeDoneFilter','결재')}</div></th>
@@ -7810,7 +7816,7 @@ function renderJulgae() {
         const _gchk = (field, iconOn, onSty) => {
           const on = gc.every(m=>!!julgaeVal(pKey2,m.id)[field]);
           const some = !on && gc.some(m=>!!julgaeVal(pKey2,m.id)[field]);
-          return `<div class="chk ${on?'on':''}" onclick="event.stopPropagation();toggleJulgaeGroupField('${pKey2}','${field}','${_ids}')" title="그룹 ${gc.length}곳 일괄 ${on?'해제':'적용'}" style="margin:0 auto;width:24px;height:24px;cursor:pointer;${on?onSty:''}">${on?iconOn:(some?'<span style="color:#f57c00;font-weight:700">–</span>':'')}</div>`;
+          return `<div class="chk ${field!=='s'?'jchk ':''}${on?'on':''}" onclick="event.stopPropagation();toggleJulgaeGroupField('${pKey2}','${field}','${_ids}')" title="그룹 ${gc.length}곳 일괄 ${on?'해제':'적용'}" style="margin:0 auto;width:24px;height:24px;cursor:pointer;${on?onSty:''}">${on?iconOn:(some?'<span style="color:#f57c00;font-weight:700">–</span>':'')}</div>`;
         };
         const _reps = [...new Set(gc.map(m=>m.rep).filter(Boolean))];
         const _mgrs = [...new Set(gc.flatMap(m=>getManagers(m)))];
@@ -7827,8 +7833,8 @@ function renderJulgae() {
           ${G.julgaeBulkMode?`<td style="background:${tBg}"></td>`:''}
           ${numCell}
           ${nameCell}
-          ${emptyTd('j_rep','font-size:11px;color:#555')}${_isSum?(_reps.length?esc(_reps[0])+(_reps.length>1?` 외${_reps.length-1}`:''):'-'):''}</td>
-          ${emptyTd('j_manager','font-size:11px;color:#555')}${_isSum?(_mgrs.length?esc(_mgrs.join(', ')):'-'):''}</td>
+          ${emptyTd('j_rep','font-size:11px;color:#555;text-align:center')}${_isSum?(_reps.length?esc(_reps[0])+(_reps.length>1?` 외${_reps.length-1}`:''):'-'):''}</td>
+          ${emptyTd('j_manager','font-size:11px;color:#555;text-align:center')}${_isSum?(_mgrs.length?esc(_mgrs.join(', ')):'-'):''}</td>
           ${emptyTd('j_book','text-align:center')}${_isSum?_gchk('b','✓',''):''}</td>
           ${emptyTd('j_consul','text-align:center')}${_isSum?_gchk('c','💬','background:#e3f2fd;border-color:#1565c0;color:#1565c0'):''}</td>
           ${emptyTd('j_done','text-align:center')}${_isSum?_gchk('a','✓',''):''}</td>
@@ -7949,16 +7955,16 @@ function renderJulgae() {
             ?`<div class="j-namebox" style="display:flex;align-items:center;gap:4px;padding-left:18px;min-width:0"><span style="color:#ccc;font-size:11px;flex-shrink:0">└</span><div class="td-name j-nm" style="font-size:${julgaeName(c.name).length>12?'10px':julgaeName(c.name).length>8?'11px':'12px'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(julgaeName(c.name))}</div>${_revBadge}${julgaeRatioBadge(period, c.id, v)}${_noteIcon}${_reportIcon}</div>`
             :`<div class="td-name j-namebox" style="display:flex;align-items:center;gap:3px;min-width:0"><span class="j-nm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:${julgaeName(c.name).length>12?'10px':julgaeName(c.name).length>8?'11px':'12px'}">${esc(julgaeName(c.name))}</span>${_closedBadge}${_ssDupBadge}${julgaeRatioBadge(period, c.id, v)}${_nameGrpBadge}${c._julgaeAdhoc?`<span style="background:#ff8f00;color:#fff;font-size:9px;border-radius:3px;padding:1px 4px;white-space:nowrap;flex-shrink:0">미등록</span>`:_revBadge}${c._julgaeAdhoc?`<button onclick="event.stopPropagation();deleteJulgaeAdhocEntry('${pKey2}',${c.id})" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:12px;padding:0 2px;flex-shrink:0" title="리스트에서 제거">✕</button>`:_noteIcon}${_reportIcon}</div>`
         }</td>
-        <td style="font-size:12px;color:#444;${hc['j_rep']?'display:none':''}">${esc(c.rep)||'-'}</td>
-        <td style="color:#555;font-size:12px;${hc['j_manager']?'display:none':''}">${getManagers(c).length?esc(getManagers(c).join(', ')):'<span style="color:#ff7043;font-size:11px">⚠ 미지정</span>'}</td>
+        <td style="font-size:12px;color:#444;text-align:center;${hc['j_rep']?'display:none':''}">${esc(c.rep)||'-'}</td>
+        <td style="color:#555;font-size:12px;text-align:center;${hc['j_manager']?'display:none':''}">${getManagers(c).length?esc(getManagers(c).join(', ')):'<span style="color:#ff7043;font-size:11px">⚠ 미지정</span>'}</td>
         <td style="text-align:center;${hc['j_book']?'display:none':''}">
-          ${`<div class="chk ${v.b?'on':''}"${_apTip(v,'b')} style="margin:0 auto;width:24px;height:24px;touch-action:none;user-select:none;-webkit-user-select:none" onpointerdown="julgaeChkDown(this,'${pKey2}',${c.id},'b',${v.b?1:0})" onpointerup="julgaeChkUp(this,'${pKey2}',${c.id},'b',${v.b?1:0})" onpointercancel="julgaeChkCancel(this)" onpointerleave="julgaeChkCancel(this)">${v.b?'✓':''}</div>`}
+          ${`<div class="chk jchk ${v.b?'on':''}"${_apTip(v,'b')} style="margin:0 auto;width:24px;height:24px;touch-action:none;user-select:none;-webkit-user-select:none" onpointerdown="julgaeChkDown(this,'${pKey2}',${c.id},'b',${v.b?1:0})" onpointerup="julgaeChkUp(this,'${pKey2}',${c.id},'b',${v.b?1:0})" onpointercancel="julgaeChkCancel(this)" onpointerleave="julgaeChkCancel(this)">${v.b?'✓':''}</div>`}
         </td>
         <td style="text-align:center;${hc['j_consul']?'display:none':''}">
-          ${`<div class="chk ${v.c?'on':''}"${_apTip(v,'c')} style="margin:0 auto;width:24px;height:24px;touch-action:none;user-select:none;-webkit-user-select:none;${v.c?'background:#e3f2fd;border-color:#1565c0;color:#1565c0':''}" onpointerdown="julgaeChkDown(this,'${pKey2}',${c.id},'c',${v.c?1:0})" onpointerup="julgaeChkUp(this,'${pKey2}',${c.id},'c',${v.c?1:0})" onpointercancel="julgaeChkCancel(this)" onpointerleave="julgaeChkCancel(this)">${v.c?'💬':''}</div>`}
+          ${`<div class="chk jchk ${v.c?'on':''}"${_apTip(v,'c')} style="margin:0 auto;width:24px;height:24px;touch-action:none;user-select:none;-webkit-user-select:none;${v.c?'background:#e3f2fd;border-color:#1565c0;color:#1565c0':''}" onpointerdown="julgaeChkDown(this,'${pKey2}',${c.id},'c',${v.c?1:0})" onpointerup="julgaeChkUp(this,'${pKey2}',${c.id},'c',${v.c?1:0})" onpointercancel="julgaeChkCancel(this)" onpointerleave="julgaeChkCancel(this)">${v.c?'💬':''}</div>`}
         </td>
         <td style="text-align:center;${hc['j_done']?'display:none':''}">
-          ${`<div class="chk ${v.a?'on':''}"${_apTip(v,'a')} style="margin:0 auto;width:24px;height:24px;touch-action:none;user-select:none;-webkit-user-select:none" onpointerdown="julgaeChkDown(this,'${pKey2}',${c.id},'a',${v.a?1:0})" onpointerup="julgaeChkUp(this,'${pKey2}',${c.id},'a',${v.a?1:0})" onpointercancel="julgaeChkCancel(this)" onpointerleave="julgaeChkCancel(this)">${v.a?'✓':''}</div>`}
+          ${`<div class="chk jchk ${v.a?'on':''}"${_apTip(v,'a')} style="margin:0 auto;width:24px;height:24px;touch-action:none;user-select:none;-webkit-user-select:none" onpointerdown="julgaeChkDown(this,'${pKey2}',${c.id},'a',${v.a?1:0})" onpointerup="julgaeChkUp(this,'${pKey2}',${c.id},'a',${v.a?1:0})" onpointercancel="julgaeChkCancel(this)" onpointerleave="julgaeChkCancel(this)">${v.a?'✓':''}</div>`}
         </td>
         <td style="text-align:right;padding:4px 6px;min-width:64px;${hc['j_monthly_fee']?'display:none':''}">
           ${(()=>{const _mf=getFeeForYM(c,currentYM());const _chg=(c.feeChanges||[]).some(x=>x.from!=='1900-01');return `<div style="font-size:12px;font-weight:700;color:${_mf?'#1565c0':'#ccc'};cursor:pointer;padding:2px 0" id="jmf-${c.id}" onclick="openFeeChangeModal(${c.id})" title="클릭하여 월정/기장료 변경(적용월 지정)">${_mf?_mf.toLocaleString():'0'}${_chg?'<span style="font-size:8px;color:#f57c00;margin-left:2px" title="변경 이력 있음">✎</span>':''}</div>`;})()}
