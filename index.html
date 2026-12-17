@@ -460,6 +460,14 @@ body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-
   #page-clients .client-table-wrap thead tr>th:first-child,#page-clients .client-table-wrap thead tr>th:last-child{width:1px}
   #page-clients .client-table-wrap thead tr>th:not(:first-child):not(:last-child){width:auto!important}
 }
+/* ── 신고리스트 열 묶음 배경: 신고 금액(매출액~합계)은 옅은 파랑, 조정료·수금·미수는 옅은 노랑 */
+#page-julgae table th.jgA,#page-julgae table td.jgA{background:#f1f6fc!important}
+#page-julgae table th.jgB,#page-julgae table td.jgB{background:#fcf8ec!important}
+#page-julgae table thead th.jgA{background:#e4edf8!important}
+#page-julgae table thead th.jgB{background:#f6eed6!important}
+#page-julgae table td.jgA .julgae-num-input:focus,#page-julgae table td.jgB .julgae-num-input:focus{background:#fff}
+body.dark-mode #page-julgae table th.jgA,body.dark-mode #page-julgae table td.jgA{background:#1c2433!important}
+body.dark-mode #page-julgae table th.jgB,body.dark-mode #page-julgae table td.jgB{background:#2a2618!important}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
@@ -7826,36 +7834,36 @@ function renderJulgae() {
       <th style="width:62px;text-align:center;padding:3px;${_hcStyle('j_done')}"><div style="display:flex;flex-direction:column;align-items:center;gap:2px">${julgaeCycleBtn('julgaeDoneFilter','결재')}</div></th>
       <th style="text-align:right;min-width:64px;${_hcStyle('j_monthly_fee')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("bookFee","기장료")}</div></th>
       ${isIncomeType?`
-        <th style="text-align:right;${_hcStyle('j_col_revenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("revenue","매출액")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_income')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("income","소득금액")}</div></th>
-        <th style="width:55px;text-align:center;${_hcStyle('j_col_margin')}"><div style="display:flex;align-items:center;justify-content:center">소득율</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_taxamt')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("totalTax","총부담세액")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_paytax')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("payTax","납부세액")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_resident')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("residentTax","주민세")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_totalsum')}"><div style="display:flex;align-items:center;justify-content:flex-end">합계</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_revenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("revenue","매출액")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_income')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("income","소득금액")}</div></th>
+        <th class="jgA" style="width:55px;text-align:center;${_hcStyle('j_col_margin')}"><div style="display:flex;align-items:center;justify-content:center">소득율</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_taxamt')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("totalTax","총부담세액")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_paytax')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("payTax","납부세액")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_resident')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("residentTax","주민세")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_totalsum')}"><div style="display:flex;align-items:center;justify-content:flex-end">합계</div></th>
         <th style="text-align:right;${_hcStyle('j_col_prevrevenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("prevRevenue","직전매출")}</div></th>
       `:isVatType?`
-        <th style="text-align:right;${_hcStyle('j_col_revenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("salesAmount","매출액")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_purchase')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("purchaseAmount","매입액")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_vat')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("vatAmount","부가세")}</div></th>
-        ${hasGkyeong?`<th style="text-align:right;${_hcStyle('j_col_exempt_sales')}"><div style="display:flex;align-items:center;justify-content:flex-end;color:#7b1fa2">${julgaeNumCycleBtn("salesExempt","면세매출")}</div></th><th style="text-align:right;${_hcStyle('j_col_exempt_purchase')}"><div style="display:flex;align-items:center;justify-content:flex-end;color:#7b1fa2">${julgaeNumCycleBtn("purchaseExempt","면세매입")}</div></th>`:''}
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_revenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("salesAmount","매출액")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_purchase')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("purchaseAmount","매입액")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_vat')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("vatAmount","부가세")}</div></th>
+        ${hasGkyeong?`<th class="jgA" style="text-align:right;${_hcStyle('j_col_exempt_sales')}"><div style="display:flex;align-items:center;justify-content:flex-end;color:#7b1fa2">${julgaeNumCycleBtn("salesExempt","면세매출")}</div></th><th class="jgA" style="text-align:right;${_hcStyle('j_col_exempt_purchase')}"><div style="display:flex;align-items:center;justify-content:flex-end;color:#7b1fa2">${julgaeNumCycleBtn("purchaseExempt","면세매입")}</div></th>`:''}
       `:isSajupType?`
-        <th style="text-align:right;${_hcStyle('j_col_revenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("revenue","수입금액")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_purchase')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("purchaseAmount","필요경비")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_revenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("revenue","수입금액")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_purchase')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("purchaseAmount","필요경비")}</div></th>
       `:`
-        <th style="text-align:right;${_hcStyle('j_col_revenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("revenue","수입금액")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_income')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("income","소득금액")}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_taxbase')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("taxBase","과세표준")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_revenue')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("revenue","수입금액")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_income')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("income","소득금액")}</div></th>
+        <th class="jgA" style="text-align:right;${_hcStyle('j_col_taxbase')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("taxBase","과세표준")}</div></th>
       `}
-      ${isSeongsiType?`<th style="text-align:right;${_hcStyle('j_fee')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee","조정료")}</div></th><th style="text-align:right;${_hcStyle('j_feess')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("feeSeongsi","성실신고료")}</div></th>`:isIncomeType?`<th style="text-align:right;${_hcStyle('j_fee')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee","조정료")}</div></th>`:`<th style="text-align:right;${_hcStyle('j_fee')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee","신고수수료")}</div></th>`}
+      ${isSeongsiType?`<th class="jgB" style="text-align:right;${_hcStyle('j_fee')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee","조정료")}</div></th><th class="jgB" style="text-align:right;${_hcStyle('j_feess')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("feeSeongsi","성실신고료")}</div></th>`:isIncomeType?`<th class="jgB" style="text-align:right;${_hcStyle('j_fee')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee","조정료")}</div></th>`:`<th class="jgB" style="text-align:right;${_hcStyle('j_fee')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee","신고수수료")}</div></th>`}
       ${isIncomeType?`
-        <th style="width:84px;text-align:center;padding:3px;${_hcStyle('j_collect')}"><div style="display:flex;flex-direction:column;align-items:center;gap:2px">${julgaeCycleBtn('julgaeFeeFilter','수금',['전체','수금','미수금','청구0'])}</div></th>
-        <th style="text-align:right;${_hcStyle('j_col_unpaid')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("unpaid","미수")}</div></th>
+        <th class="jgB" style="width:84px;text-align:center;padding:3px;${_hcStyle('j_collect')}"><div style="display:flex;flex-direction:column;align-items:center;gap:2px">${julgaeCycleBtn('julgaeFeeFilter','수금',['전체','수금','미수금','청구0'])}</div></th>
+        <th class="jgB" style="text-align:right;${_hcStyle('j_col_unpaid')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("unpaid","미수")}</div></th>
         <th style="text-align:right;${_hcStyle('j_col_fee25')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee25","25년")}</div></th>
         <th style="text-align:right;${_hcStyle('j_col_fee24')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee24","24년")}</div></th>
         <th style="text-align:right;${_hcStyle('j_col_fee23')}"><div style="display:flex;align-items:center;justify-content:flex-end">${julgaeNumCycleBtn("fee23","23년")}</div></th>
       `:''}
-      ${!isIncomeType?`<th style="width:70px;text-align:center;padding:3px;${_hcStyle('j_collect')}"><div style="display:flex;flex-direction:column;align-items:center;gap:2px">${julgaeCycleBtn('julgaeFeeFilter','수금',['전체','수금','미수금','청구0'])}</div></th>`:''}
+      ${!isIncomeType?`<th class="jgB" style="width:70px;text-align:center;padding:3px;${_hcStyle('j_collect')}"><div style="display:flex;flex-direction:column;align-items:center;gap:2px">${julgaeCycleBtn('julgaeFeeFilter','수금',['전체','수금','미수금','청구0'])}</div></th>`:''}
       <th style="width:44px;text-align:center;padding:3px;${_hcStyle('j_link')}"><div style="display:flex;align-items:center"><span style="font-size:11px">자료링크</span></div></th>
     </tr></thead>
     <tbody>
@@ -7909,6 +7917,7 @@ function renderJulgae() {
           ? `<td class="j-sname" style="left:${_nameLeft}px;background:${tBg}"><div style="display:flex;align-items:center;gap:4px;min-width:0"><button onclick="event.stopPropagation();toggleJulgaeGroup('${item.groupKey}')" title="그룹 펼치기" style="flex-shrink:0;width:19px;height:19px;border-radius:5px;border:1.5px solid ${pc};background:#fff;color:${pc};font-size:13px;font-weight:800;cursor:pointer;line-height:1;padding:0">+</button><span onclick="event.stopPropagation();openClientNotes(${lead.id})" style="display:inline-flex;align-items:center;gap:5px;background:#fff;color:${pc};border:1.5px solid ${pc};border-radius:8px;padding:3px 10px;font-size:${julgaeName(lead.name).length>9?'10px':'12px'};font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;cursor:pointer" title="${esc(_glabelTitle)} 그룹 (${gc.length}개) · 클릭=메모/이력">${esc(julgaeName(lead.name))}${gc.length>1?` 외${gc.length-1}`:''}</span></div></td>`
           : `<td class="j-sname" style="left:${_nameLeft}px;background:${tBg};font-size:11px;font-weight:700;color:${pc}">그룹 합계</td>`;
         const cell = (val,style='') => `<td style="text-align:right;padding:4px 8px;font-size:12px;font-weight:700;color:${pc};${style}">${val}</td>`;
+        const cellC = (cls,val,style='') => cell(val,style).replace('<td ','<td class="'+cls+'" ');
         const emptyTd = (k,extra='') => `<td style="${hc[k]?'display:none':''};background:${tBg};${extra}">`;
         return `<tr style="background:${tBg};${item.isGroupTotal?`border-top:1.5px solid ${pc}`:''}">
           ${G.julgaeBulkMode?`<td style="background:${tBg}"></td>`:''}
@@ -7920,18 +7929,18 @@ function renderJulgae() {
           ${emptyTd('j_consul','text-align:center')}${_isSum?_gchk('c','💬','background:#e3f2fd;border-color:#1565c0;color:#1565c0'):''}</td>
           ${emptyTd('j_done','text-align:center')}${_isSum?_gchk('a','✓',''):''}</td>
           ${hc['j_monthly_fee']?'<td style="display:none"></td>':cell(sumMonthly?sumMonthly.toLocaleString():'-')}
-          ${hc['j_col_revenue']?'<td style="display:none"></td>':cell(sumRev?sumRev.toLocaleString():'-')}
-          ${hc['j_col_income']?'<td style="display:none"></td>':cell(sumInc?sumInc.toLocaleString():'-')}
-          ${hc['j_col_margin']?'<td style="display:none"></td>':`<td style="text-align:center;padding:4px;font-size:12px;font-weight:700;background:${tBg};color:${gMargin!==null&&Number(gMargin)<0?'#e53935':'#2e7d32'}">${gMargin!==null?gMargin+'%':'-'}</td>`}
-          ${hc['j_col_taxamt']?'<td style="display:none"></td>':cell(dTotalTax?dTotalTax.toLocaleString():'-')}
-          ${hc['j_col_paytax']?'<td style="display:none"></td>':cell(dPayTax?dPayTax.toLocaleString():'-')}
-          ${hc['j_col_resident']?'<td style="display:none"></td>':cell(dRT?dRT.toLocaleString():'-')}
-          ${hc['j_col_totalsum']?'<td style="display:none"></td>':cell(dSum?dSum.toLocaleString():'-')}
+          ${hc['j_col_revenue']?'<td style="display:none"></td>':cellC('jgA',sumRev?sumRev.toLocaleString():'-')}
+          ${hc['j_col_income']?'<td style="display:none"></td>':cellC('jgA',sumInc?sumInc.toLocaleString():'-')}
+          ${hc['j_col_margin']?'<td style="display:none"></td>':`<td class="jgA" style="text-align:center;padding:4px;font-size:12px;font-weight:700;background:${tBg};color:${gMargin!==null&&Number(gMargin)<0?'#e53935':'#2e7d32'}">${gMargin!==null?gMargin+'%':'-'}</td>`}
+          ${hc['j_col_taxamt']?'<td style="display:none"></td>':cellC('jgA',dTotalTax?dTotalTax.toLocaleString():'-')}
+          ${hc['j_col_paytax']?'<td style="display:none"></td>':cellC('jgA',dPayTax?dPayTax.toLocaleString():'-')}
+          ${hc['j_col_resident']?'<td style="display:none"></td>':cellC('jgA',dRT?dRT.toLocaleString():'-')}
+          ${hc['j_col_totalsum']?'<td style="display:none"></td>':cellC('jgA',dSum?dSum.toLocaleString():'-')}
           ${hc['j_col_prevrevenue']?'<td style="display:none"></td>':cell(sumPrev?sumPrev.toLocaleString():'-')}
-          ${hc['j_fee']?'<td style="display:none"></td>':cell(dFee?dFee.toLocaleString():'-')}
-          ${isSeongsiType?(hc['j_feess']?'<td style="display:none"></td>':cell(dFeeSs?dFeeSs.toLocaleString():'-')):''}
-          ${emptyTd('j_collect','text-align:center')}${_isSum?_gchk('s','✓',''):''}</td>
-          ${hc['j_col_unpaid']?'<td style="display:none"></td>':cell(sumUnpaid>0?sumUnpaid.toLocaleString():'-', sumUnpaid>0?'color:#e53935':'')}
+          ${hc['j_fee']?'<td style="display:none"></td>':cellC('jgB',dFee?dFee.toLocaleString():'-')}
+          ${isSeongsiType?(hc['j_feess']?'<td style="display:none"></td>':cellC('jgB',dFeeSs?dFeeSs.toLocaleString():'-')):''}
+          ${emptyTd('j_collect','text-align:center').replace('<td ','<td class="jgB" ')}${_isSum?_gchk('s','✓',''):''}</td>
+          ${hc['j_col_unpaid']?'<td style="display:none"></td>':cellC('jgB',sumUnpaid>0?sumUnpaid.toLocaleString():'-', sumUnpaid>0?'color:#e53935':'')}
           ${hc['j_col_fee25']?'<td style="display:none"></td>':cell(sumF25?sumF25.toLocaleString():'-')}
           ${hc['j_col_fee24']?'<td style="display:none"></td>':cell(sumF24?sumF24.toLocaleString():'-')}
           ${hc['j_col_fee23']?'<td style="display:none"></td>':cell(sumF23?sumF23.toLocaleString():'-')}
@@ -8052,53 +8061,53 @@ function renderJulgae() {
           ${(_monthlyFeeRec&&_monthlyFeeRec!==getFeeForYM(c,currentYM())?`<div onclick="jmfApplyRec(${c.id},${_monthlyFeeRec})" style="font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:1px 4px;cursor:pointer;margin-top:1px;text-align:right" title="보수표 추천: ${_monthlyFeeRec.toLocaleString()}원">💡${_monthlyFeeRec.toLocaleString()}</div>`:'')}
         </td>
         ${isIncomeType?`
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'revenue',v.revenue)}${revAuxBadge}</td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_income']?'display:none':''}">${niInput(c.id,'income',v.income)}</td>
-          <td style="text-align:center;padding:4px;font-size:12px;font-weight:700;${hc['j_col_margin']?'display:none':''}${margin!==null?(Number(margin)<0?';color:#e53935':';color:#2e7d32'):';color:#ccc'}">${margin!==null?margin+'%':'-'}</td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_taxamt']?'display:none':''}">${isMemberRow?'':niInput(c.id,'totalTax',v.totalTax)}</td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_paytax']?'display:none':''}">${isMemberRow?'':niInput(c.id,'payTax',v.payTax)}</td>
-          ${(()=>{const _effRT=v.residentTax||Math.round((v.totalTax||0)*0.1);const _isAuto=!v.residentTax&&v.totalTax>0;return`<td style="text-align:right;padding:4px 8px;${hc['j_col_resident']?'display:none':''}">${isMemberRow?'':niInput(c.id,'residentTax',_effRT,_isAuto?'color:#9e9e9e;':'')}</td>`;})()}
-          ${(()=>{const _rt=v.residentTax||Math.round((v.totalTax||0)*0.1);const ts=(v.payTax||0)+_rt;return`<td data-jsum="${pKey2}_${c.id}" style="text-align:right;padding:4px 8px;font-size:12px;font-weight:600;color:#333;${hc['j_col_totalsum']?'display:none':''}">${isMemberRow?'':(ts?ts.toLocaleString():'-')}</td>`})()}
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'revenue',v.revenue)}${revAuxBadge}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_income']?'display:none':''}">${niInput(c.id,'income',v.income)}</td>
+          <td class="jgA" style="text-align:center;padding:4px;font-size:12px;font-weight:700;${hc['j_col_margin']?'display:none':''}${margin!==null?(Number(margin)<0?';color:#e53935':';color:#2e7d32'):';color:#ccc'}">${margin!==null?margin+'%':'-'}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_taxamt']?'display:none':''}">${isMemberRow?'':niInput(c.id,'totalTax',v.totalTax)}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_paytax']?'display:none':''}">${isMemberRow?'':niInput(c.id,'payTax',v.payTax)}</td>
+          ${(()=>{const _effRT=v.residentTax||Math.round((v.totalTax||0)*0.1);const _isAuto=!v.residentTax&&v.totalTax>0;return`<td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_resident']?'display:none':''}">${isMemberRow?'':niInput(c.id,'residentTax',_effRT,_isAuto?'color:#9e9e9e;':'')}</td>`;})()}
+          ${(()=>{const _rt=v.residentTax||Math.round((v.totalTax||0)*0.1);const ts=(v.payTax||0)+_rt;return`<td class="jgA" data-jsum="${pKey2}_${c.id}" style="text-align:right;padding:4px 8px;font-size:12px;font-weight:600;color:#333;${hc['j_col_totalsum']?'display:none':''}">${isMemberRow?'':(ts?ts.toLocaleString():'-')}</td>`})()}
           <td style="text-align:right;padding:4px 8px;${hc['j_col_prevrevenue']?'display:none':''}">${isMemberRow?'':niInput(c.id,'prevRevenue',v.prevRevenue)}</td>
         `:isVatType?`
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'salesAmount',v.salesAmount)}${v.salesExempt>0?`<div style="font-size:9px;color:#7b1fa2;font-weight:700" title="계산서 발급(면세) ${(v.salesExempt||0).toLocaleString()}원 포함">(과+면)</div>`:''}${prevRevTxt}${revAuxBadge}</td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_purchase']?'display:none':''}">${niInput(c.id,'purchaseAmount',v.purchaseAmount)}${v.purchaseExempt>0?`<div style="font-size:9px;color:#7b1fa2;font-weight:700" title="계산서 수취(면세) ${(v.purchaseExempt||0).toLocaleString()}원 포함">(과+면)</div>`:''}</td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_vat']?'display:none':''}">${niInput(c.id,'vatAmount',v.vatAmount)}</td>
-          ${hasGkyeong?`<td style="text-align:right;padding:4px 8px;${hc['j_col_exempt_sales']?'display:none':''}">${c.vatType==='겸영'?niInput(c.id,'taxExemptSales',v.taxExemptSales):''}</td><td style="text-align:right;padding:4px 8px;${hc['j_col_exempt_purchase']?'display:none':''}">${c.vatType==='겸영'?niInput(c.id,'taxExemptPurchases',v.taxExemptPurchases):''}</td>`:''}
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'salesAmount',v.salesAmount)}${v.salesExempt>0?`<div style="font-size:9px;color:#7b1fa2;font-weight:700" title="계산서 발급(면세) ${(v.salesExempt||0).toLocaleString()}원 포함">(과+면)</div>`:''}${prevRevTxt}${revAuxBadge}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_purchase']?'display:none':''}">${niInput(c.id,'purchaseAmount',v.purchaseAmount)}${v.purchaseExempt>0?`<div style="font-size:9px;color:#7b1fa2;font-weight:700" title="계산서 수취(면세) ${(v.purchaseExempt||0).toLocaleString()}원 포함">(과+면)</div>`:''}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_vat']?'display:none':''}">${niInput(c.id,'vatAmount',v.vatAmount)}</td>
+          ${hasGkyeong?`<td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_exempt_sales']?'display:none':''}">${c.vatType==='겸영'?niInput(c.id,'taxExemptSales',v.taxExemptSales):''}</td><td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_exempt_purchase']?'display:none':''}">${c.vatType==='겸영'?niInput(c.id,'taxExemptPurchases',v.taxExemptPurchases):''}</td>`:''}
         `:isSajupType?`
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'revenue',v.revenue)}${prevRevTxt}${revAuxBadge}</td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_purchase']?'display:none':''}">${niInput(c.id,'expenses',v.expenses)}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'revenue',v.revenue)}${prevRevTxt}${revAuxBadge}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_purchase']?'display:none':''}">${niInput(c.id,'expenses',v.expenses)}</td>
         `:`
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'revenue',v.revenue)}${prevRevTxt}${revAuxBadge}</td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_income']?'display:none':''}">${niInput(c.id,'income',v.income)}</td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_col_taxbase']?'display:none':''}">${niInput(c.id,'taxBase',v.taxBase)}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${niInput(c.id,'revenue',v.revenue)}${prevRevTxt}${revAuxBadge}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_income']?'display:none':''}">${niInput(c.id,'income',v.income)}</td>
+          <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_taxbase']?'display:none':''}">${niInput(c.id,'taxBase',v.taxBase)}</td>
         `}
         ${isSeongsiType?`
-          <td style="text-align:right;padding:4px 8px;${hc['j_fee']?'display:none':''}">
+          <td class="jgB" style="text-align:right;padding:4px 8px;${hc['j_fee']?'display:none':''}">
             ${isMemberRow?'':`${niInput(c.id,'fee',autoFee,autoFee?'font-weight:700;color:#7b1fa2':_feeZeroWarn,_prevFeeVal)}
             ${prevFeeTxt}
             ${bosuBadge}`}
           </td>
-          <td style="text-align:right;padding:4px 8px;${hc['j_feess']?'display:none':''}">
+          <td class="jgB" style="text-align:right;padding:4px 8px;${hc['j_feess']?'display:none':''}">
             ${isMemberRow?'':`${niInput(c.id,'feeSeongsi',autoFee2,autoFee2?'font-weight:700;color:#7b1fa2':'')}
             ${bosuBadgeSs}`}
           </td>
         `:`
-          <td style="text-align:right;padding:4px 8px;${hc['j_fee']?'display:none':''}">
+          <td class="jgB" style="text-align:right;padding:4px 8px;${hc['j_fee']?'display:none':''}">
             ${isMemberRow?'':`${niInput(c.id,'fee',autoFee,autoFee?'font-weight:700;color:#7b1fa2':_feeZeroWarn,_prevFeeVal)}
             ${prevVatFeeTxt}${prevFeeTxt}${isIncomeType?bosuBadge:_vatRecBadge}`}
           </td>
         `}
         ${isIncomeType?`
-          <td style="text-align:right;${hc['j_collect']?'display:none':''}">
+          <td class="jgB" style="text-align:right;${hc['j_collect']?'display:none':''}">
             ${isMemberRow?'':_collectCell(c.id, v)}
           </td>
-          ${(()=>{const unpaid=julgaeUnpaid(period,v);return`<td data-junpaid="${pKey2}_${c.id}" style="text-align:right;padding:4px 8px;font-size:12px;font-weight:600;${hc['j_col_unpaid']?'display:none':''}${unpaid>0?';color:#e53935':';color:#aaa'}">${isMemberRow?'':(unpaid>0?unpaid.toLocaleString():'-')}</td>`})()}
+          ${(()=>{const unpaid=julgaeUnpaid(period,v);return`<td class="jgB" data-junpaid="${pKey2}_${c.id}" style="text-align:right;padding:4px 8px;font-size:12px;font-weight:600;${hc['j_col_unpaid']?'display:none':''}${unpaid>0?';color:#e53935':';color:#aaa'}">${isMemberRow?'':(unpaid>0?unpaid.toLocaleString():'-')}</td>`})()}
           <td style="text-align:right;padding:4px 8px;${hc['j_col_fee25']?'display:none':''}">${isMemberRow?'':`${niInput(c.id,'fee25',v.fee25)}${isSeongsiType?niInput(c.id,'fee25ss',v.fee25ss,'font-size:9px;color:#7b1fa2;margin-top:2px;display:block;'):''}`}</td>
           <td style="text-align:right;padding:4px 8px;${hc['j_col_fee24']?'display:none':''}">${isMemberRow?'':`${niInput(c.id,'fee24',v.fee24)}${isSeongsiType?niInput(c.id,'fee24ss',v.fee24ss,'font-size:9px;color:#7b1fa2;margin-top:2px;display:block;'):''}`}</td>
           <td style="text-align:right;padding:4px 8px;${hc['j_col_fee23']?'display:none':''}">${isMemberRow?'':`${niInput(c.id,'fee23',v.fee23)}${isSeongsiType?niInput(c.id,'fee23ss',v.fee23ss,'font-size:9px;color:#7b1fa2;margin-top:2px;display:block;'):''}`}</td>
         `:''}
-        ${!isIncomeType?`<td style="text-align:right;${hc['j_collect']?'display:none':''}">${_collectCell(c.id, v)}</td>`:''}
+        ${!isIncomeType?`<td class="jgB" style="text-align:right;${hc['j_collect']?'display:none':''}">${_collectCell(c.id, v)}</td>`:''}
         <td style="text-align:center;padding:4px;${hc['j_link']?'display:none':''}">
           ${item.isGroupChild
             ?`<div style="display:flex;gap:2px;justify-content:center">${c.incomeGroupKey?`<button onclick="event.stopPropagation();unlinkIncomeGroup(${c.id})" style="font-size:11px;padding:2px 7px;border-radius:6px;border:1.5px solid #e53935;background:#ffebee;color:#e53935;cursor:pointer;font-family:inherit" title="개인 그룹 해제">✕</button>`:`<button onclick="event.stopPropagation();removeFromJulgaeGroup('${pKey2}',${c.id})" style="font-size:11px;padding:2px 7px;border-radius:6px;border:1.5px solid #e53935;background:#ffebee;color:#e53935;cursor:pointer;font-family:inherit" title="리스트에서 제거">✕</button>`}</div>`
