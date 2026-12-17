@@ -453,6 +453,13 @@ body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-
 #page-julgae .jcol-diff{font-size:10px;line-height:1.2;text-align:right;padding:0 5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #page-julgae .jcol-diff:empty{display:none}
 #page-julgae .julgae-collect-input{color:#222}
+/* ── 거래처 목록(PC 넓은 화면): 표를 화면 폭에 맞춰 늘림. 상호 칸과 맨 끝 칸은 내용 폭 그대로,
+   남는 폭은 대표자~등급 칸들이 각자 폭에 비례해 나눠 가짐. 휴대폰·태블릿은 그대로 */
+@media (min-width:1025px) and (hover:hover) and (pointer:fine){
+  #page-clients .client-table-wrap table{width:100%}
+  #page-clients .client-table-wrap thead tr>th:first-child,#page-clients .client-table-wrap thead tr>th:last-child{width:1px}
+  #page-clients .client-table-wrap thead tr>th:not(:first-child):not(:last-child){width:auto!important}
+}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
