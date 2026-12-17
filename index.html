@@ -448,6 +448,11 @@ body.dark-mode #page-clients .client-table-wrap tbody tr.client-row>td:has(>.td-
 #page-julgae .chk.jchk.on{border-color:#43a047!important;color:#2e7d32!important}
 #page-julgae .chk.jchk.on[style*="#1565c0"]{border-color:#1565c0!important;color:#1565c0!important}
 #page-julgae .chk.jchk.on[style*="#1565c0"]{font-size:10px}
+/* ── 신고리스트 수금 칸: 금액 입력 + 아래 차액 줄 */
+#page-julgae td:has(>.julgae-collect-input){padding:0!important;vertical-align:middle}
+#page-julgae .jcol-diff{font-size:10px;line-height:1.2;text-align:right;padding:0 5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#page-julgae .jcol-diff:empty{display:none}
+#page-julgae .julgae-collect-input{color:#222}
 /* ── 신고리스트 상호 칸: 상호를 윗줄에, 소득률·증감률 배지는 아랫줄에 */
 #page-julgae td.j-sname .j-namebox{flex-wrap:wrap;row-gap:2px;max-width:136px}
 @media (min-width:1024px){#page-julgae td.j-sname .j-namebox{max-width:196px}}
@@ -1121,6 +1126,59 @@ function julgaeCollectedAmt(period, v) {
 }
 // 미수금 = 청구액 - 수금액 (음수 클램프)
 function julgaeUnpaid(period, v) { return Math.max(0, julgaeBilled(period, v) - julgaeCollectedAmt(period, v)); }
+// 수금 칸에 보여줄 금액: 수금완료(s)면 청구액(더 받았으면 받은 금액), 아니면 입력한 입금액
+function julgaeCollectShown(period, v) {
+  const b = julgaeBilled(period, v);
+  const paid = (v.paid||0) + ((period && period.reportType==='seongsi') ? (v.paidSeongsi||0) : 0);
+  return v.s ? Math.max(b, paid) : paid;
+}
+// 수금 칸 아래 차액 줄 (청구액과 같거나 입력이 없으면 비움)
+function julgaeCollectDiffHtml(period, v, pKey, cid) {
+  const shown = julgaeCollectShown(period, v);
+  const d = shown - julgaeBilled(period, v);
+  const txt = (!shown || !d) ? '' : (d < 0 ? `미수 ${(-d).toLocaleString()}` : `초과 ${d.toLocaleString()}`);
+  return `<div class="jcol-diff" data-jcoldiff="${pKey}_${cid}" style="${d<0?'color:#e53935':'color:#ef6c00'}">${txt}</div>`;
+}
+// 수금 칸 입력 저장. 청구액과 같으면 전액 수금(s), 다르면 입금액만 기록(차액은 미수금), 비우면 수금 기록 지움.
+//  성실신고 리스트는 입금액을 조정료부터 채우고 남는 금액을 성실신고료 입금으로 나눈다.
+function saveJulgaeCollect(pKey, cid, rawVal) {
+  const period = G.periods.find(p => p.id === pKey); if (!period) return;
+  const ss = period.reportType === 'seongsi';
+  const raw = String(rawVal||'').trim();
+  const amt = Math.max(0, Math.round(Number(raw)||0));
+  if (raw !== '' && isNaN(Number(raw))) { toast('숫자만 입력해 주세요','warning'); renderJulgae(); return; }
+  // 수수료 칸이 직전 금액으로 '미리 채움'만 되어 있고 아직 저장 전이면, 그 금액을 청구액으로 먼저 확정
+  const v0 = julgaeVal(pKey, cid);
+  if (amt > 0) ['fee','feeSeongsi'].forEach(f => {
+    if (f==='feeSeongsi' && !ss) return;
+    const el = document.querySelector(`[data-jni="${pKey}_${cid}_${f}"][data-prefill]`);
+    if (el && !(v0[f]>0)) { const pv = el.value.replace(/,/g,''); if (Number(pv)>0) { el.style.color=''; el.removeAttribute('data-prefill'); updateJulgaeNum(pKey, cid, f, pv); } }
+  });
+  const v = julgaeVal(pKey, cid);
+  const billed = julgaeBilled(period, v);
+  let patch;
+  if (!amt) patch = { paid:0, paidSeongsi:0, s:false };
+  else if (ss) {
+    const p1 = Math.min(amt, v.fee||0), p2 = amt - p1;
+    patch = { paid:p1, paidSeongsi:p2, s: billed>0 && amt>=billed };
+  } else patch = { paid:amt, s: billed>0 && amt>=billed };
+  const wasS = !!v.s;
+  if (!_setJulgae(pKey, cid, patch)) { renderJulgae(); return; }
+  const cur = julgaeVal(pKey, cid);
+  if (wasS !== !!cur.s) { _stampApproval(cur, 's', !!cur.s, pKey, cid); G.julgae[pKey][cid] = cur; saveToLS(); }
+  // 화면: 차액·미수금 칸은 바로 고치고, 다른 입력칸으로 넘어가 있지 않으면 전체를 다시 그림
+  const dEl = document.querySelector(`[data-jcoldiff="${pKey}_${cid}"]`);
+  if (dEl) dEl.outerHTML = julgaeCollectDiffHtml(period, cur, pKey, cid);
+  const uEl = document.querySelector(`[data-junpaid="${pKey}_${cid}"]`);
+  if (uEl) { const u = julgaeUnpaid(period, cur); uEl.textContent = u>0 ? u.toLocaleString() : '-'; uEl.style.color = u>0 ? '#e53935' : '#aaa'; }
+  setTimeout(() => {
+    const ae = document.activeElement;
+    if (!(ae && ae.classList && ae.classList.contains('julgae-num-input'))) {
+      const _ct = G.currentTab;
+      if (_ct==='fees') renderFees(); else if (_ct==='dashboard') renderDashboard(); else renderJulgae();
+    }
+  }, 0);
+}
 // 해당 신고기간에서 제외(리스트에서 제거)된 거래처인지 판정.
 //  리스트에서 빠졌으면 신고도 수수료 청구도 없으므로 수수료·미수금 집계에서 제외한다.
 //  (제거 시 신고 데이터를 지우지만, 예전에 지워지지 않고 남은 데이터도 집계에 잡히지 않도록 하는 안전장치)
@@ -7231,6 +7289,22 @@ function renderJulgae() {
       style="min-width:calc(${w}ch + 10px);${extraStyle}${_defStyle}">`;
   };
 
+  // 수금 칸: 체크 대신 금액을 바로 입력. 청구액과 같으면 금액만, 다르면 아래에 차액(미수·초과) 표시.
+  //  저장은 기존 수금 자료(paid·paidSeongsi·s)를 그대로 쓴다 — saveJulgaeCollect 참고
+  const _collectCell = (cid, v) => {
+    const shown = julgaeCollectShown(period, v);
+    const disp = shown ? shown.toLocaleString() : '';
+    const w = Math.max(3, disp.length);
+    return `<input type="text" inputmode="numeric" class="julgae-num-input julgae-collect-input" size="${w}" data-jni="${pKey2}_${cid}_collect" value="${disp}"${_apTip(v,'s')}
+      onfocus="this.value=this.value.replace(/,/g,'');this.select();this._selAll=true;"
+      onmouseup="if(this._selAll){event.preventDefault();this._selAll=false;}"
+      onblur="this._selAll=false;const raw=this.value.replace(/,/g,'');const n=Number(raw);this.value=(raw!==''&&!isNaN(n)&&n)?n.toLocaleString():'';"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();const all=[...document.querySelectorAll('.julgae-num-input')];const i=all.indexOf(this);if(i>=0&&i<all.length-1){const nx=all[i+1];this.blur();nx.focus();nx.select();nx._selAll=true;}else{this.blur();}}"
+      onchange="saveJulgaeCollect('${pKey2}',${cid},this.value.replace(/,/g,''))"
+      oninput="const n=Math.max(3,this.value.length+1);this.size=n;this.style.minWidth='calc('+n+'ch + 10px)'"
+      style="min-width:calc(${w}ch + 10px)">${julgaeCollectDiffHtml(period, v, pKey2, cid)}`;
+  };
+
   const _jnfBtn = (field) => {
     const active = !!((G.julgaeNumFilters||{})[field]);
     return `<button onclick="event.stopPropagation();openJulgaeNumFilter('${field}',this)" style="padding:1px 4px;border-radius:4px;border:1.5px solid ${active?'#4f8ef7':'#ddd'};background:${active?'#e8f0fe':'transparent'};color:${active?'#1565c0':'#bbb'};cursor:pointer;font-size:9px;margin-left:2px;flex-shrink:0" title="${active?'숫자 필터 적용 중':'숫자 필터'}">▾</button>`;
@@ -7816,7 +7890,7 @@ function renderJulgae() {
         const _gchk = (field, iconOn, onSty) => {
           const on = gc.every(m=>!!julgaeVal(pKey2,m.id)[field]);
           const some = !on && gc.some(m=>!!julgaeVal(pKey2,m.id)[field]);
-          return `<div class="chk ${field!=='s'?'jchk ':''}${on?'on':''}" onclick="event.stopPropagation();toggleJulgaeGroupField('${pKey2}','${field}','${_ids}')" title="그룹 ${gc.length}곳 일괄 ${on?'해제':'적용'}" style="margin:0 auto;width:24px;height:24px;cursor:pointer;${on?onSty:''}">${on?iconOn:(some?'<span style="color:#f57c00;font-weight:700">–</span>':'')}</div>`;
+          return `<div class="chk jchk ${on?'on':''}" onclick="event.stopPropagation();toggleJulgaeGroupField('${pKey2}','${field}','${_ids}')" title="그룹 ${gc.length}곳 일괄 ${on?'해제':'적용'}" style="margin:0 auto;width:24px;height:24px;cursor:pointer;${on?onSty:''}">${on?iconOn:(some?'<span style="color:#f57c00;font-weight:700">–</span>':'')}</div>`;
         };
         const _reps = [...new Set(gc.map(m=>m.rep).filter(Boolean))];
         const _mgrs = [...new Set(gc.flatMap(m=>getManagers(m)))];
@@ -7849,7 +7923,7 @@ function renderJulgae() {
           ${hc['j_col_prevrevenue']?'<td style="display:none"></td>':cell(sumPrev?sumPrev.toLocaleString():'-')}
           ${hc['j_fee']?'<td style="display:none"></td>':cell(dFee?dFee.toLocaleString():'-')}
           ${isSeongsiType?(hc['j_feess']?'<td style="display:none"></td>':cell(dFeeSs?dFeeSs.toLocaleString():'-')):''}
-          ${emptyTd('j_collect','text-align:center')}${_isSum?_gchk('s','💰','background:#c8e6c9;border-color:#2e7d32;color:#2e7d32'):''}</td>
+          ${emptyTd('j_collect','text-align:center')}${_isSum?_gchk('s','✓',''):''}</td>
           ${hc['j_col_unpaid']?'<td style="display:none"></td>':cell(sumUnpaid>0?sumUnpaid.toLocaleString():'-', sumUnpaid>0?'color:#e53935':'')}
           ${hc['j_col_fee25']?'<td style="display:none"></td>':cell(sumF25?sumF25.toLocaleString():'-')}
           ${hc['j_col_fee24']?'<td style="display:none"></td>':cell(sumF24?sumF24.toLocaleString():'-')}
@@ -8009,22 +8083,15 @@ function renderJulgae() {
           </td>
         `}
         ${isIncomeType?`
-          <td style="text-align:center;${hc['j_collect']?'display:none':''}">
-            ${isMemberRow?'':`<div style="display:flex;align-items:center;justify-content:center;gap:3px">
-              <div class="chk ${v.s?'on':''}"${_apTip(v,'s')} style="width:24px;height:24px;touch-action:none;user-select:none;-webkit-user-select:none;${v.s?'background:#c8e6c9;border-color:#2e7d32;color:#2e7d32':''}" onpointerdown="julgaeChkDown(this,'${pKey2}',${c.id},'s',${v.s?1:0})" onpointerup="julgaeChkUp(this,'${pKey2}',${c.id},'s',${v.s?1:0})" onpointercancel="julgaeChkCancel(this)" onpointerleave="julgaeChkCancel(this)">${v.s?'💰':''}</div>
-              <button onclick="event.stopPropagation();openCollectModal('${pKey2}',${c.id})" title="입금액 입력/수정" style="border:1px solid ${v.paid?'#a5d6a7':'#e0e0e0'};background:${v.paid?'#e8f5e9':'#f9f9f9'};border-radius:5px;font-size:11px;padding:2px 5px;cursor:pointer;color:${v.paid?'#2e7d32':'#999'};line-height:1">💵</button>
-            </div>`}
+          <td style="text-align:right;${hc['j_collect']?'display:none':''}">
+            ${isMemberRow?'':_collectCell(c.id, v)}
           </td>
-          ${(()=>{const unpaid=julgaeUnpaid(period,v);return`<td style="text-align:right;padding:4px 8px;font-size:12px;font-weight:600;${hc['j_col_unpaid']?'display:none':''}${unpaid>0?';color:#e53935':';color:#aaa'}">${isMemberRow?'':(unpaid>0?unpaid.toLocaleString():'-')}</td>`})()}
+          ${(()=>{const unpaid=julgaeUnpaid(period,v);return`<td data-junpaid="${pKey2}_${c.id}" style="text-align:right;padding:4px 8px;font-size:12px;font-weight:600;${hc['j_col_unpaid']?'display:none':''}${unpaid>0?';color:#e53935':';color:#aaa'}">${isMemberRow?'':(unpaid>0?unpaid.toLocaleString():'-')}</td>`})()}
           <td style="text-align:right;padding:4px 8px;${hc['j_col_fee25']?'display:none':''}">${isMemberRow?'':`${niInput(c.id,'fee25',v.fee25)}${isSeongsiType?niInput(c.id,'fee25ss',v.fee25ss,'font-size:9px;color:#7b1fa2;margin-top:2px;display:block;'):''}`}</td>
           <td style="text-align:right;padding:4px 8px;${hc['j_col_fee24']?'display:none':''}">${isMemberRow?'':`${niInput(c.id,'fee24',v.fee24)}${isSeongsiType?niInput(c.id,'fee24ss',v.fee24ss,'font-size:9px;color:#7b1fa2;margin-top:2px;display:block;'):''}`}</td>
           <td style="text-align:right;padding:4px 8px;${hc['j_col_fee23']?'display:none':''}">${isMemberRow?'':`${niInput(c.id,'fee23',v.fee23)}${isSeongsiType?niInput(c.id,'fee23ss',v.fee23ss,'font-size:9px;color:#7b1fa2;margin-top:2px;display:block;'):''}`}</td>
         `:''}
-        ${!isIncomeType?`<td style="text-align:center;${hc['j_collect']?'display:none':''}">
-          <div style="display:flex;align-items:center;justify-content:center;gap:3px">
-            <div class="chk ${v.s?'on':''}"${_apTip(v,'s')} style="width:24px;height:24px;touch-action:none;user-select:none;-webkit-user-select:none;${v.s?'background:#c8e6c9;border-color:#2e7d32;color:#2e7d32':''}" onpointerdown="julgaeChkDown(this,'${pKey2}',${c.id},'s',${v.s?1:0})" onpointerup="julgaeChkUp(this,'${pKey2}',${c.id},'s',${v.s?1:0})" onpointercancel="julgaeChkCancel(this)" onpointerleave="julgaeChkCancel(this)">${v.s?'💰':''}</div>
-          </div>
-        </td>`:''}
+        ${!isIncomeType?`<td style="text-align:right;${hc['j_collect']?'display:none':''}">${_collectCell(c.id, v)}</td>`:''}
         <td style="text-align:center;padding:4px;${hc['j_link']?'display:none':''}">
           ${item.isGroupChild
             ?`<div style="display:flex;gap:2px;justify-content:center">${c.incomeGroupKey?`<button onclick="event.stopPropagation();unlinkIncomeGroup(${c.id})" style="font-size:11px;padding:2px 7px;border-radius:6px;border:1.5px solid #e53935;background:#ffebee;color:#e53935;cursor:pointer;font-family:inherit" title="개인 그룹 해제">✕</button>`:`<button onclick="event.stopPropagation();removeFromJulgaeGroup('${pKey2}',${c.id})" style="font-size:11px;padding:2px 7px;border-radius:6px;border:1.5px solid #e53935;background:#ffebee;color:#e53935;cursor:pointer;font-family:inherit" title="리스트에서 제거">✕</button>`}</div>`
