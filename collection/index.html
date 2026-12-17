@@ -2283,20 +2283,25 @@ function cardHTML(p, c){
       if(x.dispWhy) whys[whyLabel(x.dispWhy)] = 1;
       sold += (Number(x.dispPrice) || 0) * (Number(x.qty) || 1);
     });
-    right = '<span class="q">'+Object.keys(whys).join(" · ")+' '+qty+esc(c.unit)+'</span>'
+    // 소비 칩을 보고 있으면 줄마다 '소비' 를 되풀이할 까닭이 없다. 판매·음용 같은 까닭과 2병 이상일 때 수만 남긴다.
+    var whyTxt = Object.keys(whys).join(" · ");
+    var qTxt = (UI.filter === "gone" && qty === 1) ? whyTxt : (whyTxt + ' ' + qty + esc(c.unit)).trim();
+    right = (qTxt ? '<span class="q">'+qTxt+'</span>' : '')
           + (sold ? '<span class="p">'+won(sold)+' <small>판매</small></span>' : '');
   } else if(first.status === "tasted"){
     // 마셔만 본 것. 병이 아니라 잔이고, 별점이 이 줄의 요점이다.
     var T = c.taste || { label:"시음", unit:"잔" };
     var paid = items.reduce(function(a,x){ return a + (Number(x.price)||0)*(Number(x.qty)||1); }, 0);
     var stars = items.map(function(x){ return Number(x.rate)||0; }).filter(function(n){ return n>0; });
-    right = '<span class="q">'+esc(T.label)+' '+qty+esc(T.unit)+'</span>'
+    // 시음 칩을 보고 있으면 '시음' 글자는 칩이 이미 말해 준다. 잔 수만 남긴다.
+    right = '<span class="q">'+(UI.filter === "tasted" ? '' : esc(T.label)+' ')+qty+esc(T.unit)+'</span>'
           + (stars.length ? '<span class="q">'+starText(Math.round(
               stars.reduce(function(a,n){ return a+n; },0) / stars.length))+'</span>' : '')
           + (paid ? '<span class="p paid">'+won(paid)+'</span>' : '');
   } else if(isOwned){
     var sum = items.reduce(function(a,x){ return a + (Number(x.price)||0)*(Number(x.qty)||1); }, 0);
-    right = '<span class="q">보유 '+qty+esc(c.unit)+'</span>'
+    // 보유 칩을 보고 있으면 '보유' 글자는 칩이 이미 말해 준다. 병 수만 남긴다.
+    right = '<span class="q">'+(UI.filter === "owned" ? '' : '보유 ')+qty+esc(c.unit)+'</span>'
           + (sum ? '<span class="p paid">'+won(sum)+'</span>' : '');
   } else {
     var est = items.reduce(function(a,x){ return a + estMid(x)*(Number(x.qty)||1); }, 0);
@@ -2321,10 +2326,11 @@ function cardHTML(p, c){
     // 체크로 오가는 것은 위시↔보유뿐이다. 시음과 소비는 자리만 맞춰 둔다.
     // 마셔 본 것이나 내보낸 것을 잘못 눌러 보유로 되돌아가면 안 된다.
     // 되돌리려면 항목을 눌러 편집 화면에서 상태를 고른다.
+    // 시음·소비 칩만 보고 있으면 모든 줄이 같은 표시라 지운다. 여러 상태가 섞일 때만 자리를 맞춘다.
     + (first.status === "tasted"
-        ? '<span class="chk taste" aria-hidden="true">🥃</span>'
+        ? (UI.filter === "tasted" ? '' : '<span class="chk taste" aria-hidden="true">🥃</span>')
         : first.status === "gone"
-        ? '<span class="chk taste" aria-hidden="true">↗</span>'
+        ? (UI.filter === "gone" ? '' : '<span class="chk taste" aria-hidden="true">↗</span>')
         : '<button class="chk" data-chk="'+esc(ids)+'" aria-label="보유 여부"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 7"/></svg></button>')
     // 사진이 있을 때만 자리를 만든다. 빈 네모가 줄줄이 있으면 목록이 지저분하다.
     + (ph ? '<button class="ph" data-ph="'+esc(ph)+'" aria-label="사진 크게 보기"></button>' : '')
@@ -2334,7 +2340,7 @@ function cardHTML(p, c){
     +   '</span>'
     +   '<span class="rt">'+right+'</span>'
     + '</button>'
-    + '<span class="car">'+(open?"▾":"▸")+'</span>'
+    // 줄 전체를 누르면 펴진다. 줄마다 붙은 ▸ 는 묶음 머리글의 ▸ 와 겹쳐 보여 지웠다.
     + '</div>';
 
   return open ? h + detailHTML(items, c) : h;
@@ -2447,7 +2453,7 @@ function detailHTML(items, c){
        +     (extra.length ? '<div class="d2">'+extra.join(' · ')+'</div>' : '')
        +     (it.memo ? '<div class="d2 memo">'+esc(it.memo)+'</div>' : '')
        +   '</div>'
-       +   '<button class="edit" data-edit="'+it.id+'" aria-label="편집"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>'
+       +   '<button class="edit" data-edit="'+it.id+'" aria-label="편집" title="편집"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></button>'
        + '</div>';
   });
   return h + '</div>';
