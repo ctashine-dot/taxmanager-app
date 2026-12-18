@@ -112,6 +112,10 @@ table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
 #page-julgae .tbl-wrap th.j-sname,#page-julgae .tbl-wrap td.j-sname{position:sticky;box-shadow:2px 0 4px rgba(0,0,0,.07)}
 #page-julgae .tbl-wrap th.j-sname{z-index:3}
 #page-julgae .tbl-wrap td.j-sname{z-index:1}
+/* 신고목록: 행 간격 최소화 — 한 화면에 더 많은 업체가 보이도록
+   (칸마다 inline padding 이 제각각이라 세로 여백만 !important 로 통일) */
+#page-julgae .tbl-wrap td{padding-top:2px!important;padding-bottom:2px!important;line-height:1.25}
+#page-julgae .tbl-wrap th{padding-top:5px;padding-bottom:5px}
 thead tr{background:#f8f9ff;border-bottom:2px solid #e8eaf6}
 th{padding:10px 12px;text-align:left;font-weight:700;color:#555;white-space:nowrap;font-size:12px}
 tbody tr{border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .1s}
@@ -340,13 +344,13 @@ body.dark-mode .card,body.dark-mode .stat-card,body.dark-mode .filter-bar,body.d
 }
 /* 신고리스트 숫자 입력칸: 엑셀처럼 박스 없이 표 칸 자체가 입력칸 (누르면 그 칸에 파란 테두리) */
 #page-julgae td:has(>.julgae-num-input){padding:0!important;vertical-align:middle}
-.julgae-num-input{display:block;width:100%;height:30px;margin:0;border:0;border-radius:0;padding:0 5px;background:transparent;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;box-sizing:border-box;color:#222}
-.julgae-num-input[style*="display:block"]{height:22px;font-size:10.5px;border-top:1px dashed #eceef1}
+.julgae-num-input{display:block;width:100%;height:24px;margin:0;border:0;border-radius:0;padding:0 5px;background:transparent;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;box-sizing:border-box;color:#222}
+.julgae-num-input[style*="display:block"]{height:20px;font-size:10.5px;border-top:1px dashed #eceef1}
 .julgae-num-input:hover{background:#f5f9ff}
 .julgae-num-input:focus{outline:none;border:0!important;background:#fff;box-shadow:inset 0 0 0 2px #2d6bcf}
 body.dark-mode .julgae-num-input{color:#e8eaee}
 body.dark-mode .julgae-num-input:focus{background:#1e2333}
-@media (max-width:1024px), (pointer:coarse) and (max-width:1366px){.julgae-num-input{height:28px;font-size:11.5px}}
+@media (max-width:1024px), (pointer:coarse) and (max-width:1366px){.julgae-num-input{height:26px;font-size:11.5px}}
 /* 신고리스트 칸 폭을 내용 길이에 맞춤: 머리글·칸 여백을 줄이고, 머리글 버튼은 평소엔 테두리 없이 글자만 */
 #page-julgae thead th{padding:4px 3px!important;min-width:0!important}
 #page-julgae thead th button[style*="solid #ddd"]{border-color:transparent!important;background:transparent!important}
@@ -357,8 +361,8 @@ body.dark-mode .julgae-num-input:focus{background:#1e2333}
 #page-julgae tbody td{padding-left:4px!important;padding-right:4px!important}
 #page-julgae tbody td:has(>.julgae-num-input){padding:0!important}
 /* 성실신고·억근접·외부감사 표시: 글자 부분만 색 배지, 열 폭을 키우지 않음 */
-#page-julgae .j-auxb{text-align:right;margin:0 4px 3px;line-height:1.2;white-space:nowrap;width:0;min-width:100%}
-#page-julgae .j-auxb>span{display:inline-block;border-radius:3px;padding:1px 4px}
+#page-julgae .j-auxb{text-align:right;margin:0 4px 1px;line-height:1.2;white-space:nowrap;width:0;min-width:100%}
+#page-julgae .j-auxb>span{display:inline-block;border-radius:3px;padding:0 4px}
 /* 상호는 다른 칸과 같은 보통 굵기 */
 .td-name{font-weight:400}
 /* 거래처 목록도 신고리스트처럼: 흰 줄, 얇은 칸선, 내용 길이에 맞춘 열 폭, 머리글 버튼은 평소 글자만 */
@@ -8008,9 +8012,9 @@ function renderJulgae() {
       // 부가세: 기장·고문·성실 거래처는 신고수수료가 없음 → 추천 0으로 표시(그 외는 보수표 추천)
       const _dealNoVatFee = isVatType && getDealTypes(c).some(d => ['기장','고문','성실'].includes(d));
       const _vatRecBadge = isVatType ? (() => {
-        if (_dealNoVatFee) return `<div onclick="applyBosuFee('${pKey2}',${c.id},'fee',0)" style="${'font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:1px 4px;cursor:pointer;margin-top:2px;text-align:right'}" title="기장·고문·성실 거래처는 부가세 신고수수료 없음(추천 0)">💡추천:0</div>`;
+        if (_dealNoVatFee) return `<div onclick="applyBosuFee('${pKey2}',${c.id},'fee',0)" style="${'font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:0 4px;cursor:pointer;margin-top:1px;text-align:right'}" title="기장·고문·성실 거래처는 부가세 신고수수료 없음(추천 0)">💡추천:0</div>`;
         const f = getBosuFeeRec(v.salesAmount || 0, 'vat')?.fee || 0;
-        return f > 0 ? `<div onclick="applyBosuFee('${pKey2}',${c.id},'fee',${f})" style="font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:1px 4px;cursor:pointer;margin-top:2px;text-align:right" title="클릭하여 자동입력: ${f.toLocaleString()}원">💡${f.toLocaleString()}</div>` : '';
+        return f > 0 ? `<div onclick="applyBosuFee('${pKey2}',${c.id},'fee',${f})" style="font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:0 4px;cursor:pointer;margin-top:1px;text-align:right" title="클릭하여 자동입력: ${f.toLocaleString()}원">💡${f.toLocaleString()}</div>` : '';
       })() : '';
       // 행 배경: 공동=teal / 동일인=보라 / 관계사=인디고
       const _rowTintH = item.joint ? '#e0f2f1' : (item.groupType==='same') ? '#f3e5f5' : '#e8eaf6';
@@ -8034,7 +8038,7 @@ function renderJulgae() {
         ? (() => { const tier = getBosuTier(_revVal4bosu); return {field:'fee', fee:tier.income}; })()
         : _bosuRec;
       const _bosuRecSs = (isSeongsiType && _bosuRec && _bosuRec.fee > 0) ? _bosuRec : null;
-      const _badgeStyle = 'font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:1px 4px;cursor:pointer;margin-top:2px;text-align:right';
+      const _badgeStyle = 'font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:0 4px;cursor:pointer;margin-top:1px;text-align:right';
       const bosuBadge = (_bosuRecFee && _bosuRecFee.fee > 0)
         ? `<div onclick="applyBosuFee('${pKey2}',${c.id},'${_bosuRecFee.field}',${_bosuRecFee.fee})" style="${_badgeStyle}" title="클릭하여 자동입력: ${_bosuRecFee.fee.toLocaleString()}원">💡${_bosuRecFee.fee.toLocaleString()}</div>`
         : '';
@@ -8049,12 +8053,12 @@ function renderJulgae() {
       const _si = c.taxType!=='법인' && _effRev>0 ? seongsiLimit(c.bizType) : null;
       const revAuxBadge = _si ? (
         _effRev >= _si.lim
-          ? `<div class="j-auxb"><span style="font-size:9px;font-weight:700;color:#c62828;background:#ffebee;border-radius:3px;padding:1px 4px;" title="성실신고 확인대상 (${_si.label} ${(_si.lim/1e8).toFixed(1)}억 이상)${_isJoint?` — 공동사업자 합산 ${(_grpRev/1e8).toFixed(2)}억`:''}">⚠성실신고${_isJoint?' 👥':''}</span></div>`
+          ? `<div class="j-auxb"><span style="font-size:9px;font-weight:700;color:#c62828;background:#ffebee;border-radius:3px;padding:0 4px;" title="성실신고 확인대상 (${_si.label} ${(_si.lim/1e8).toFixed(1)}억 이상)${_isJoint?` — 공동사업자 합산 ${(_grpRev/1e8).toFixed(2)}억`:''}">⚠성실신고${_isJoint?' 👥':''}</span></div>`
           : _effRev >= _si.lim*0.85
-          ? `<div class="j-auxb"><span style="font-size:9px;color:#e65100;background:#fff3e0;border-radius:3px;padding:1px 4px;" title="성실신고 기준 근접 (${_si.label} ${(_si.lim/1e8).toFixed(1)}억${_isJoint?`, 공동합산 ${(_grpRev/1e8).toFixed(2)}억`:', 현재 '+(_effRev/1e8).toFixed(2)+'억'})">📈${(_si.lim/1e8).toFixed(1)}억근접${_isJoint?' 👥':''}</span></div>`
+          ? `<div class="j-auxb"><span style="font-size:9px;color:#e65100;background:#fff3e0;border-radius:3px;padding:0 4px;" title="성실신고 기준 근접 (${_si.label} ${(_si.lim/1e8).toFixed(1)}억${_isJoint?`, 공동합산 ${(_grpRev/1e8).toFixed(2)}억`:', 현재 '+(_effRev/1e8).toFixed(2)+'억'})">📈${(_si.lim/1e8).toFixed(1)}억근접${_isJoint?' 👥':''}</span></div>`
           : ''
       ) : (isCorpType(c.taxType) && _chkRev>=10000000000
-        ? `<div class="j-auxb"><span style="font-size:9px;color:#1565c0;background:#e3f2fd;border-radius:3px;padding:1px 4px;" title="외부감사 검토필요 (매출 100억↑ — 자산·부채·인원 추가확인)">🔍외부감사</span></div>`
+        ? `<div class="j-auxb"><span style="font-size:9px;color:#1565c0;background:#e3f2fd;border-radius:3px;padding:0 4px;" title="외부감사 검토필요 (매출 100억↑ — 자산·부채·인원 추가확인)">🔍외부감사</span></div>`
         : '');
       const _lastMemo = (G.clientNotes?.[c.id]||[]).slice(-1)[0]?.text||c.memo||'';
       const _memoTitle = _lastMemo ? esc(_lastMemo.slice(0,120)) : '';
@@ -8089,7 +8093,7 @@ function renderJulgae() {
         </td>
         <td style="text-align:right;padding:4px 6px;min-width:64px;${hc['j_monthly_fee']?'display:none':''}">
           ${(()=>{const _mf=getFeeForYM(c,currentYM());const _chg=(c.feeChanges||[]).some(x=>x.from!=='1900-01');return `<div style="font-size:12px;font-weight:700;color:${_mf?'#1565c0':'#ccc'};cursor:pointer;padding:2px 0" id="jmf-${c.id}" onclick="openFeeChangeModal(${c.id})" title="클릭하여 월정/기장료 변경(적용월 지정)">${_mf?_mf.toLocaleString():'0'}${_chg?'<span style="font-size:8px;color:#f57c00;margin-left:2px" title="변경 이력 있음">✎</span>':''}</div>`;})()}
-          ${(_monthlyFeeRec&&_monthlyFeeRec!==getFeeForYM(c,currentYM())?`<div onclick="jmfApplyRec(${c.id},${_monthlyFeeRec})" style="font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:1px 4px;cursor:pointer;margin-top:1px;text-align:right" title="보수표 추천: ${_monthlyFeeRec.toLocaleString()}원">💡${_monthlyFeeRec.toLocaleString()}</div>`:'')}
+          ${(_monthlyFeeRec&&_monthlyFeeRec!==getFeeForYM(c,currentYM())?`<div onclick="jmfApplyRec(${c.id},${_monthlyFeeRec})" style="font-size:9px;color:#7b1fa2;background:#f3e5f5;border-radius:4px;padding:0 4px;cursor:pointer;margin-top:1px;text-align:right" title="보수표 추천: ${_monthlyFeeRec.toLocaleString()}원">💡${_monthlyFeeRec.toLocaleString()}</div>`:'')}
         </td>
         ${isIncomeType?`
           <td class="jgA" style="text-align:right;padding:4px 8px;${hc['j_col_revenue']?'display:none':''}">${_revChg!==null?`<div class="j-rv">${niInput(c.id,'revenue',v.revenue)}<span class="j-chg" style="color:${_revChg>0?'#2e7d32':_revChg<0?'#c62828':'#777'}" title="직전 매출 대비 증감">${_revChg>0?'▲':_revChg<0?'▼':''}${Math.abs(_revChg)}%</span></div>`:niInput(c.id,'revenue',v.revenue)}${revAuxBadge}</td>
