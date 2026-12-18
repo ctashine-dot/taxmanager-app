@@ -1973,7 +1973,7 @@ function renderView(){
     }, 0);
     h += '<div class="stats"><div class="statrow">'
        +   '<div class="stat"><div class="k">'+esc(T0.label)+'</div><div class="v">'+nTast
-       +     '<small>종</small></div></div>'
+       +     '<small>종 · '+tQty+esc(T0.unit)+'</small></div></div>'
        +   '<div class="stat"><div class="k">'+esc(T0.label)+' 지출</div><div class="v green">'+won(tPaid)+'</div></div>'
        +   '<div class="stat"><div class="k">평균 별점</div><div class="v amber">'
        +     (avg ? starText(Math.round(avg)) : '—')+'</div></div>'
@@ -2001,9 +2001,9 @@ function renderView(){
   // 앞의 두 칸은 지금 보고 있는 상태의 수량과 가액, 마지막 칸은 언제나 총 지출.
   // 위시 예상을 늘 띄워 두면 보유를 볼 때 안 산 것의 값이 끼어들어 헷갈린다.
   var qtyStat = function(k, n, q){
-    // 병 수는 아래 칩에 있다. 여기는 몇 종인지만 둔다.
+    // 몇 종인지와 함께 전체 병 수도 둔다(샤인님 요청).
     return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+n
-         +   '<small>종</small></div></div>';
+         +   '<small>종 · '+q+esc(c.unit)+'</small></div></div>';
   };
   var wonStat = function(k, v, cls){
     return '<div class="stat"><div class="k">'+k+'</div><div class="v '+cls+'">'+won(v)+'</div></div>';
