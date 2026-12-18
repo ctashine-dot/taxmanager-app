@@ -3588,7 +3588,7 @@ function renderClients() {
         return `<tr class="client-row" data-jumin-lead="${c.id}" id="jumin-sub-${m.id}"
           onpointerdown="startLongPress(event,${m.id})" onpointermove="moveLongPress(event)" onpointerup="cancelLongPress()" onpointercancel="cancelLongPress()" oncontextmenu="event.preventDefault()"
           onclick="if(window._lpFired){window._lpFired=false}else{toggleExpand(${m.id})}"
-          style="background:#f0fff4;border-left:3px solid #4caf50;${_grpCollapsed(c.id)?'display:none':''}">
+          style="border-left:3px solid #4caf50;${_grpCollapsed(c.id)?'display:none':''}">
           ${G.bulkMode?`<td onclick="event.stopPropagation();toggleClientSelect(${m.id})" style="width:32px;text-align:center;cursor:pointer"><input type="checkbox" ${(G.selectedClients||[]).includes(m.id)?'checked':''} style="width:16px;height:16px;cursor:pointer" onclick="event.stopPropagation();toggleClientSelect(${m.id})"></td>`:''}
           <td><div class="td-name"><span style="color:#4caf50;font-size:12px;margin-right:3px;vertical-align:middle">↳</span>${esc(m.name)}<button class="c-edit-btn" onclick="event.stopPropagation();openForm(${m.id})" title="거래처 수정 (업체정보·메모)">🔧</button>${(G.favorites||[]).includes(m.id)?`<button onclick="event.stopPropagation();toggleFavorite(${m.id})" style="margin-left:2px;padding:1px 4px;border-radius:5px;border:1px solid #e0e0e0;background:#fff;font-size:12px;cursor:pointer;vertical-align:middle" title="즐겨찾기 해제">⭐</button>`:''}</div></td>
           <td data-label="대표자" style="font-size:12px;color:#444;${hc['c_rep']?'display:none':''}">${esc(m.rep)||'-'}</td>
@@ -3647,7 +3647,7 @@ function renderClients() {
         return `<tr class="client-row" data-related-lead="${c.id}" id="related-sub-${m.id}"
           onpointerdown="startLongPress(event,${m.id})" onpointermove="moveLongPress(event)" onpointerup="cancelLongPress()" onpointercancel="cancelLongPress()" oncontextmenu="event.preventDefault()"
           onclick="if(window._lpFired){window._lpFired=false}else{toggleExpand(${m.id})}"
-          style="background:#f3e5f5;border-left:3px solid ${mgc};${_grpCollapsed(c.id)?'display:none':''}">
+          style="border-left:3px solid ${mgc};${_grpCollapsed(c.id)?'display:none':''}">
           ${G.bulkMode?`<td onclick="event.stopPropagation();toggleClientSelect(${m.id})" style="width:32px;text-align:center;cursor:pointer"><input type="checkbox" ${(G.selectedClients||[]).includes(m.id)?'checked':''} style="width:16px;height:16px;cursor:pointer" onclick="event.stopPropagation();toggleClientSelect(${m.id})"></td>`:''}
           <td><div class="td-name"><span style="color:#9c27b0;font-size:12px;margin-right:3px;vertical-align:middle">↳</span>${esc(m.name)}<button class="c-edit-btn" onclick="event.stopPropagation();openForm(${m.id})" title="거래처 수정 (업체정보·메모)">🔧</button>${(G.favorites||[]).includes(m.id)?`<button onclick="event.stopPropagation();toggleFavorite(${m.id})" style="margin-left:2px;padding:1px 4px;border-radius:5px;border:1px solid #e0e0e0;background:#fff;font-size:12px;cursor:pointer;vertical-align:middle" title="즐겨찾기 해제">⭐</button>`:''}</div></td>
           <td data-label="대표자" style="font-size:12px;color:#444;${hc['c_rep']?'display:none':''}">${esc(m.rep)||'-'}</td>
