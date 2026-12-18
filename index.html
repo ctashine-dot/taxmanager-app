@@ -7456,7 +7456,8 @@ function renderJulgae() {
         }
         const gtype = julgaeGroupType(gc);
         const gjoint = julgaeIsJoint(gc);
-        const expanded = !!(G.julgaeExpandedGroups||{})[k];
+        // 기본은 펼침. 단추로 접은 그룹만 false로 기억한다(새로 열면 다시 펼침).
+        const expanded = (G.julgaeExpandedGroups||{})[k] !== false;
         let items;
         if (isIncomeType && !expanded) {
           // 접힘: 합계 요약 1행
@@ -8262,7 +8263,7 @@ function switchJulgaePeriod(idx) {
 
 function toggleJulgaeGroup(key) {
   if (!G.julgaeExpandedGroups) G.julgaeExpandedGroups = {};
-  G.julgaeExpandedGroups[key] = !G.julgaeExpandedGroups[key];
+  G.julgaeExpandedGroups[key] = (G.julgaeExpandedGroups[key] === false);  // 기본 펼침 → 첫 탭은 접기
   renderJulgae();
 }
 
