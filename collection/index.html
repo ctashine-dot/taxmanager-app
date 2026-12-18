@@ -271,6 +271,13 @@ select.sel.period{flex:none;max-width:none;border-radius:99px;padding:6px 6px 6p
 .searchrow .lbl{flex:none;font-size:13.5px;font-weight:600;color:var(--fg2);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 10px;white-space:nowrap}
 /* 묶는 기준과 정렬은 남는 자리를 반씩 나눠 갖는다. select.sel 의 max-width 를 풀어야 늘어난다. */
 .sel.wide{flex:1 1 0;min-width:0;max-width:none}
+/* 보기 설정 단추. 바꿔 둔 것이 있으면 점이 찍힌다. */
+.nbtn.view{position:relative;width:42px;padding:0;border-radius:11px;display:grid;place-items:center}
+.nbtn.view svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.nbtn.view .vdot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--amber2)}
+.vsum{display:block;width:100%;text-align:left;margin:-4px 0 10px;padding:2px 2px;font-size:12px;color:var(--amber2);background:none;border:0}
+.vsum span{color:var(--fg3);text-decoration:underline;margin-left:4px}
+.vrow{display:flex;gap:8px}.vrow .inp{flex:1}
 .ordlist{margin-top:10px}
 .ordrow{display:flex;align-items:center;gap:8px;padding:11px 12px;margin-bottom:8px;
         background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
@@ -1643,7 +1650,8 @@ function renderTabs(){
               .reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0);
     h += '<button class="tab '+(UI.cat===c.id?"on":"")+'" data-tab="'+esc(c.id)
        +   '" aria-current="'+(UI.cat===c.id?"page":"false")+'">'
-       +   '<span>'+esc(c.short||c.name)+'</span><span class="n">('+n+')</span></button>';
+       // 병 수는 아래 칩에 한 번만 둔다. 탭·요약·칩에 같은 수가 세 번 나오던 것을 줄였다.
+       +   '<span>'+esc(c.short||c.name)+'</span></button>';
   });
   el.innerHTML = h;
   // 취미가 늘면 탭이 머리글 폭을 넘어 옆으로 밀린다. 지금 보는 탭은 보여야 한다.
@@ -1838,6 +1846,70 @@ function sheetAroma(n){
   });
 }
 
+/** 기본에서 바꿔 둔 보기(기간·묶기·정렬)를 짧은 말로. 아무것도 안 바꿨으면 빈 배열. */
+function viewSummary(c){
+  var out = [];
+  if(UI.period){
+    PERIODS.forEach(function(o){ if(o.k === UI.period) out.push(o.l); });
+  }
+  var picked = !(UI.groupBy === null || UI.groupBy === undefined);
+  if(picked){
+    if(UI.groupBy === "__none") out.push("묶지 않음");
+    else if(UI.groupBy === "") out.push("보유 · 우선순위로 묶음");
+    else { var f = fieldOf(c, UI.groupBy); out.push((f ? f.l : UI.groupBy) + "로 묶음"); }
+  }
+  var d = sortDef(UI.sort);
+  if(UI.sort !== "name" || !!UI.desc !== !!d.desc) out.push(d.l + (UI.desc ? " ↓" : " ↑"));
+  return out;
+}
+/** 기간 · 묶는 기준 · 정렬. 예전에는 검색 아래 줄에 늘 나와 있던 것을 시트로 옮겼다. */
+function sheetView(){
+  var c = cat(UI.cat), gk = groupKeyNow(c);
+  var groupable = c.fields.filter(function(f){
+    return f.k !== c.titleKey && (f.t === "text" || f.t === "select" || f.t === "check");
+  });
+  var picked = !(UI.groupBy === null || UI.groupBy === undefined);
+  var opt = function(v, l, on){ return '<option value="'+esc(v)+'"'+(on?" selected":"")+'>'+esc(l)+'</option>'; };
+  var h = headHTML("보기 설정") + '<div class="sheetbody">'
+    + '<label class="f"><span class="l">기간</span><select class="inp" id="vPeriod">'
+    +   PERIODS.map(function(o){ return opt(o.k, o.l, UI.period === o.k); }).join("")
+    + '</select></label>';
+  if(groupable.length){
+    h += '<label class="f"><span class="l">묶는 기준</span><select class="inp" id="vGrp">'
+       + opt("", "보유 · 우선순위", gk === "")
+       + opt("__none", "묶지 않음", gk === "__none")
+       + groupable.map(function(f){ return opt(f.k, f.l, gk === f.k); }).join("")
+       + '</select></label>';
+  }
+  h += '<label class="f"><span class="l">정렬</span><span class="vrow"><select class="inp" id="vSort">'
+     +   SORTS.map(function(o){ return opt(o.k, o.l, UI.sort === o.k); }).join("")
+     + '</select><button class="nbtn dir" id="vDir" aria-label="'+(UI.desc?"내림차순":"오름차순")+'">'+(UI.desc ? "↓" : "↑")+'</button></span></label>'
+     + (viewSummary(c).length ? '<button class="nbtn" id="vReset" style="width:100%;margin:2px 0 12px">처음 보기로 되돌리기</button>' : '')
+     + '</div>';
+  openSheet(h);
+  document.getElementById("xClose").onclick = closeSheet;
+  var again = function(){ renderView(); sheetView(); };
+  document.getElementById("vPeriod").onchange = function(){ UI.period = this.value; UI.open = {}; UI.openItem = {}; again(); };
+  var g = document.getElementById("vGrp");
+  if(g) g.onchange = function(){ UI.groupBy = this.value; UI.open = {}; again(); };
+  document.getElementById("vSort").onchange = function(){
+    UI.sort = this.value;
+    UI.desc = !!sortDef(UI.sort).desc;
+    if(UI.groupBy === null || UI.groupBy === undefined) UI.groupBy = "__none";
+    UI.open = {}; again();
+  };
+  document.getElementById("vDir").onclick = function(){
+    UI.desc = !UI.desc;
+    if(UI.groupBy === null || UI.groupBy === undefined) UI.groupBy = "__none";
+    again();
+  };
+  var r = document.getElementById("vReset");
+  if(r) r.onclick = function(){
+    UI.period = ""; UI.groupBy = null; UI.sort = "name"; UI.desc = !!sortDef("name").desc;
+    UI.open = {}; UI.openItem = {}; again();
+  };
+}
+
 function renderView(){
   clearMyCache();
   if(!S.cats.length) S.cats = JSON.parse(JSON.stringify(DEFAULT_CATS));
@@ -1901,7 +1973,7 @@ function renderView(){
     }, 0);
     h += '<div class="stats"><div class="statrow">'
        +   '<div class="stat"><div class="k">'+esc(T0.label)+'</div><div class="v">'+nTast
-       +     '<small>종 · '+tQty+esc(T0.unit)+'</small></div></div>'
+       +     '<small>종</small></div></div>'
        +   '<div class="stat"><div class="k">'+esc(T0.label)+' 지출</div><div class="v green">'+won(tPaid)+'</div></div>'
        +   '<div class="stat"><div class="k">평균 별점</div><div class="v amber">'
        +     (avg ? starText(Math.round(avg)) : '—')+'</div></div>'
@@ -1929,8 +2001,9 @@ function renderView(){
   // 앞의 두 칸은 지금 보고 있는 상태의 수량과 가액, 마지막 칸은 언제나 총 지출.
   // 위시 예상을 늘 띄워 두면 보유를 볼 때 안 산 것의 값이 끼어들어 헷갈린다.
   var qtyStat = function(k, n, q){
+    // 병 수는 아래 칩에 있다. 여기는 몇 종인지만 둔다.
     return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+n
-         +   '<small>종 · '+q+esc(c.unit)+'</small></div></div>';
+         +   '<small>종</small></div></div>';
   };
   var wonStat = function(k, v, cls){
     return '<div class="stat"><div class="k">'+k+'</div><div class="v '+cls+'">'+won(v)+'</div></div>';
@@ -1959,47 +2032,20 @@ function renderView(){
   }
   // 첫 줄은 무엇을 볼지 — 찾을 말과 기간.
   // 둘째 줄은 어떻게 볼지 — 묶는 기준, 견줄 것, 방향.
+  // 검색 줄은 한 줄. 기간·묶기·정렬은 '보기' 단추를 눌러 고른다.
+  // 기본에서 바꿔 둔 것이 있으면 단추에 점을 찍고 아래에 무엇을 바꿨는지 한 줄로 알린다.
+  // 기간을 줄여 놓고 잊으면 "목록에 있는데 왜 안 나오지" 가 되기 때문이다.
+  var vs = viewSummary(c);
   h += '<div class="searchrow"><input class="search" id="q" placeholder="검색 (이름 · 메모)" value="'+esc(UI.q)+'">'
-     +  '<select class="sel" id="period">'
-     +   PERIODS.map(function(o){
-           return '<option value="'+o.k+'"'+(UI.period===o.k?" selected":"")+'>'+o.l+'</option>';
-         }).join("")
-     +  '</select></div>';
+     +  '<button class="nbtn view'+(vs.length?" on":"")+'" id="viewBtn" aria-label="보기 설정 (기간 · 묶기 · 정렬)" title="기간 · 묶기 · 정렬">'
+     +    '<svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'
+     +    (vs.length ? '<i class="vdot"></i>' : '')
+     +  '</button>'
+     +  '<button class="addbtn" id="addBtn" aria-label="'+esc(c.name)+' 추가">'
+     +    '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>'
+     + '</div>';
+  if(vs.length) h += '<button class="vsum" id="vSum">'+esc(vs.join(" · "))+' <span>바꾸기</span></button>';
 
-  // 무엇으로 묶어 볼지 — 브랜드, 캐스크, 지역 … 카테고리 항목 중에서 고른다
-  var gk = groupKeyNow(c);
-  var groupable = c.fields.filter(function(f){
-    return f.k !== c.titleKey && (f.t === "text" || f.t === "select" || f.t === "check");
-  });
-  // 설명은 접어 둔다. 늘 펼쳐 두면 목록이 아래로 밀린다.
-  {
-    h += '<div class="searchrow">';
-    if(groupable.length){
-      // 글자로 "그룹화" 라고 적지 않는다. 무엇을 고르는 칸인지는 값이 말해 준다.
-      h += '<select class="sel wide" id="grp" aria-label="묶는 기준">'
-         + '<option value=""'+(gk===""?" selected":"")+'>보유 · 우선순위</option>'
-         + '<option value="__none"'+(gk==="__none"?" selected":"")+'>묶지 않음</option>'
-         + groupable.map(function(f){
-             return '<option value="'+esc(f.k)+'"'+(gk===f.k?" selected":"")+'>'+esc(f.l)+'</option>';
-           }).join("");
-      h += '</select>';
-    }
-    h += '<select class="sel wide" id="sort" aria-label="정렬 기준">'
-       +   SORTS.map(function(o){
-             return '<option value="'+o.k+'"'+(UI.sort===o.k?" selected":"")+'>'+o.l+'</option>';
-           }).join("")
-       + '</select>'
-       + '<button class="nbtn dir" id="dir" aria-label="'+(UI.desc?"내림차순":"오름차순")+'">'
-       +   (UI.desc ? "↓" : "↑")
-       + '</button>';
-    h += '<button class="addbtn" id="addBtn" aria-label="'+esc(c.name)+' 추가">'
-       +   '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>';
-    h += '</div>';
-  }
-
-  // 칩은 보유 · 위시 · 소비 · 시음 차례. "전체" 는 두지 않는다 —
-  // 무엇을 보고 있는지가 흐려지고, 병과 잔이 한 숫자에 섞인다.
-  // 숫자는 종이 아니라 실제 개수다. 위쪽 요약이 종을 세니 여기서는 병·장·잔을 센다.
   var qtyOf = function(list){ return list.reduce(function(a,x){ return a + (Number(x.qty)||1); }, 0); };
   var tUnit = (c.taste && c.taste.unit) || "잔";
   h += '<div class="chips">'
@@ -2023,26 +2069,9 @@ function renderView(){
     UI.q = this.value;
     renderList();
   };
-  document.getElementById("sort").onchange = function(){
-    UI.sort = this.value;
-    // 견줄 것을 바꾸면 그 항목에 맞는 방향으로 되돌린다.
-    // 이름을 고르고 ㅎ→ㄱ 로 시작하거나, 가격을 고르고 싼 것부터 나오면 거꾸로다.
-    UI.desc = !!sortDef(UI.sort).desc;
-    // 묶여 있으면 정렬을 바꿔도 화면이 그대로라 티가 안 난다.
-    // 묶는 기준을 직접 고르지 않았다면 여기서 풀어 순서가 보이게 한다.
-    if(UI.groupBy === null || UI.groupBy === undefined) UI.groupBy = "__none";
-    UI.open = {}; renderView();
-  };
-  var pd = document.getElementById("period");
-  if(pd) pd.onchange = function(){ UI.period = this.value; UI.open = {}; UI.openItem = {}; renderView(); };
-  document.getElementById("dir").onclick = function(){
-    UI.desc = !UI.desc;
-    // 정렬 칸과 같은 규칙. 묶인 채로는 방향을 뒤집어도 화면이 그대로라 고장 난 줄 안다.
-    if(UI.groupBy === null || UI.groupBy === undefined) UI.groupBy = "__none";
-    renderView();
-  };
-  var grpSel = document.getElementById("grp");
-  if(grpSel) grpSel.onchange = function(){ UI.groupBy = this.value; UI.open = {}; renderView(); };
+  document.getElementById("viewBtn").onclick = sheetView;
+  var vsb = document.getElementById("vSum");
+  if(vsb) vsb.onclick = sheetView;
   var ab = document.getElementById("addBtn");
   if(ab) ab.onclick = function(){ sheetPick(); };
   [].forEach.call(document.querySelectorAll(".chip"), function(b){
