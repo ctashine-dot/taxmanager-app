@@ -543,6 +543,9 @@ body.dark-mode #page-clients .client-table-wrap tr.client-row>td.c-biz{color:#bb
       Google 계정으로 로그인
     </button>
     <div id="login-error" style="margin-top:12px;font-size:13px;color:#ef5350;display:none"></div>
+    <!-- 구글(파이어베이스)이 막혀도 이 기기에 남은 사본으로 연다 -->
+    <button id="login-local-btn" onclick="enterLocalMode({remember:true})" style="width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1.5px solid #4f8ef7;background:transparent;color:#cfe0ff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">🔌 구글 없이 이 기기 자료로 열기</button>
+    <div id="login-local-info" style="margin-top:6px;font-size:11px;color:#8f8fb5;line-height:1.6"></div>
     <!-- 어느 버전·어느 인증 주소가 쓰이는지 확인용 + 로그인 안 될 때 주소 전환 -->
     <div id="login-build" style="margin-top:16px;font-size:10px;color:#666;line-height:1.7"></div>
     <div style="margin-top:8px">
@@ -569,6 +572,7 @@ body.dark-mode #page-clients .client-table-wrap tr.client-row>td.c-biz{color:#bb
     <button class="hbtn" id="save-btn" onclick="manualSave()" style="background:rgba(46,125,50,.3);color:#81c784">💾 저장</button>
     <span id="save-toast" style="display:none;font-size:12px;color:#81c784;font-weight:700">✔ 저장됨</span>
     <span id="save-error-toast" style="display:none;font-size:12px;color:#e53935;font-weight:700;margin-left:8px"></span>
+    <button class="hbtn" id="ab-resume-btn" onclick="resumeAutoBackup()" style="display:none;background:rgba(255,193,7,.25);color:#ffd54f" title="자동 백업 폴더에 다시 쓰도록 허용">📁 자동백업 켜기</button>
     <span id="user-name" style="display:none;font-size:12px;color:#aaa;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
     <button class="hbtn" id="logout-btn" onclick="signOutUser()" style="display:none;background:rgba(255,255,255,.08);color:#aaa">로그아웃</button>
   </div>
@@ -668,9 +672,9 @@ try {
     setPersistence: () => Promise.resolve(),
   };
   // gstatic이 막히는 망(사내망·보안프로그램)이 있다. 예비 CDN에서 한 번 더 받아 본다.
-  _loadFirebaseFallback();
+  if (!window.TM_LOCAL_ONLY) _loadFirebaseFallback();   // PC용 묶음(구글 미사용)은 받으러 가지 않는다
   // 예비 CDN까지 실패하면 그때 원인을 화면에 알린다(성공하면 배너를 띄우지 않는다)
-  setTimeout(() => { if (!FB_READY) showConnectFailBanner(); }, 7000);
+  setTimeout(() => { if (!FB_READY && !(typeof G !== 'undefined' && G.localMode)) showConnectFailBanner(); }, 7000);
 }
 // 예비 CDN에서 firebase를 순서대로 받아, 다 받으면 진짜 연결로 다시 시작한다
 function _loadFirebaseFallback() {
@@ -689,6 +693,7 @@ function _loadFirebaseFallback() {
 }
 function _firebaseLateReady() {
   if (FB_READY || typeof firebase === 'undefined' || !firebase.initializeApp) return;
+  if (typeof G !== 'undefined' && G.localMode) return;   // 로컬 모드로 이미 열었으면 건드리지 않는다
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
     fbAuth = firebase.auth();
@@ -721,6 +726,8 @@ function showConnectFailBanner() {
     + '<button onclick="location.reload()" style="padding:10px 22px;border-radius:9px;border:none;'
     + 'background:#4f8ef7;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">다시 시도</button>'
     + '<div style="font-size:11px;color:#8a8aa3;margin-top:14px">그래도 안 되면 다른 망(휴대폰 테더링)에서 열어 보세요.</div>'
+    + '<button onclick="document.getElementById(\'fb-fail-banner\').remove();enterLocalMode({remember:true})" style="margin-top:16px;padding:10px 18px;border-radius:9px;'
+    + 'border:1.5px solid #4f8ef7;background:transparent;color:#cfe0ff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">🔌 구글 없이 이 기기 자료로 열기</button>'
     + '</div>';
   document.body.appendChild(d);
 }
@@ -1268,10 +1275,15 @@ function saveToLS() {
     if (G.julgaeSelectedYears) localStorage.setItem('tm_julgaeSelectedYears', JSON.stringify(G.julgaeSelectedYears));
     if (G.pinnedPeriods) localStorage.setItem('tm_pinnedPeriods', JSON.stringify(G.pinnedPeriods));
     const _cp = G.periods[G.julgaePeriodIdx]; if (_cp?.id) localStorage.setItem('tm_julgaePeriodId', _cp.id);
+    localStorage.setItem('tm_lastLocalSave', String(Date.now()));
+    // 클라우드 없이(로컬 모드, 또는 로그인했지만 클라우드를 못 읽은 상태) 고친 내용
+    //  → 다음에 클라우드가 읽히면 덮기 전에 올릴지 묻기 위한 표식
+    if ((G.localMode || (G.user && !G.cloudLoadOK)) && G._loadDone) localStorage.setItem('tm_localEditedAt', String(Date.now()));
   } catch(e) {
     console.error('로컬 저장 실패:', e);
     showSaveError('로컬 저장 공간이 부족합니다');
   }
+  if (typeof _scheduleAutoBackup === 'function') _scheduleAutoBackup();
   // 클라우드에서 한 번도 제대로 읽어오지 못했으면 올리지 않는다.
   //  읽기가 실패한 상태의 화면은 '비어 있는 화면'이고, 그걸 그대로 올리면
   //  클라우드의 원본을 빈 내용으로 덮어쓴다. 로컬 저장까지만 하고 멈춘다.
@@ -14338,6 +14350,7 @@ const PDF_CMAP_SOURCES = [
   'https://unpkg.com/pdfjs-dist@3.11.174/cmaps/'
 ];
 const PDF_WORKER_SOURCES = [
+  ...(window.TM_LOCAL_LIB ? [window.TM_LOCAL_LIB + 'pdf.worker.min.js'] : []),   // PC용 묶음: 함께 든 파일 먼저
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
   'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
   'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
@@ -14364,7 +14377,7 @@ async function parsePDFToText(file) {
   // cMapUrl/cMapPacked: 한글(CID-keyed, Adobe-Korea1) 폰트를 쓰는 홈택스·세무사랑 신고서의 텍스트 디코딩에 필수
   const extractWith = async (cMapUrl) => {
     const data = arrayBuffer.slice(0); // getDocument가 버퍼를 detach할 수 있어 시도마다 복사본 사용
-    const pdf = await pdfjsLib.getDocument({ data, cMapUrl, cMapPacked: true }).promise;
+    const pdf = await pdfjsLib.getDocument({ data, cMapUrl, cMapPacked: true, ...(window.TM_CMAP_FACTORY ? { CMapReaderFactory: window.TM_CMAP_FACTORY } : {}) }).promise;
     let text = '';
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
@@ -14397,7 +14410,7 @@ async function parsePDFToText(file) {
 // PDF 각 페이지를 이미지(JPEG base64)로 렌더링 — 텍스트 레이어 없는 홈택스 PDF 대응(비전 분석용)
 async function parsePDFToImages(file, { maxPages = 12, scale = 1.6, quality = 0.72 } = {}) {
   if (typeof pdfjsLib === 'undefined') throw new Error('PDF.js 라이브러리가 로드되지 않았습니다');
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_SOURCES[0];
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const images = [];
@@ -17680,25 +17693,28 @@ function openExcel() {
   <div class="modal-header"><h3>데이터 관리</h3><button class="close-btn" onclick="navBack()">✕</button></div>
   <div class="modal-body">
 
-    <div style="background:#e8f5e9;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#2e7d32;display:flex;align-items:center;gap:8px">
-      <span style="font-size:16px">📱</span>
-      <span><b>다기기 동기화</b> — PC에서 백업 파일을 내려받아 모바일에서 불러오면 데이터가 동기화됩니다.</span>
+    <div style="background:${G.localMode?'#fff8e1':'#e8f5e9'};border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:${G.localMode?'#8d6e00':'#2e7d32'};display:flex;align-items:center;gap:8px">
+      <span style="font-size:16px">${G.localMode?'🔌':'📱'}</span>
+      <span>${G.localMode
+        ? '<b>로컬 모드</b> — 구글에 연결하지 않고 이 기기(브라우저)에만 저장합니다. 브라우저 기록을 지우면 사라지므로 백업 파일을 꼭 받아 두세요.'
+        : '<b>다기기 동기화</b> — PC에서 백업 파일을 내려받아 모바일에서 불러오면 데이터가 동기화됩니다.'}</span>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
       <div class="card" style="background:#f0f7ff;border:1.5px solid #bbdefb;padding:14px">
         <div class="card-title" style="margin-bottom:8px">💾 전체 백업</div>
-        <p style="font-size:12px;color:#555;margin-bottom:10px">거래처·결재현황 <b>전체 데이터</b>를 백업 파일로 내려받습니다.</p>
+        <p style="font-size:12px;color:#555;margin-bottom:10px">거래처·신고·수수료·수금·메모·급여까지 <b>모든 자료</b>를 파일 하나로 내려받습니다.</p>
         <button class="btn-primary" style="width:100%;font-size:13px" onclick="exportBackup()">백업 파일 내려받기</button>
       </div>
       <div class="card" style="background:#f3e5f5;border:1.5px solid #ce93d8;padding:14px">
         <div class="card-title" style="margin-bottom:8px">📂 백업 복원</div>
-        <p style="font-size:12px;color:#555;margin-bottom:10px">백업 파일을 불러와 이 기기에 데이터를 복원합니다.</p>
+        <p style="font-size:12px;color:#555;margin-bottom:10px">앱 백업 파일, 또는 파이어베이스 콘솔에서 내려받은 JSON을 불러옵니다.</p>
         <button class="btn-secondary" style="width:100%;font-size:13px;background:#f3e5f5;color:#6a1b9a;border-color:#ce93d8" onclick="document.getElementById('backup-input').click()">파일 선택</button>
         <input type="file" id="backup-input" accept=".json" style="display:none" onchange="importBackup(this)">
         <div id="backup-status" style="margin-top:6px;font-size:12px;color:#555"></div>
       </div>
     </div>
+    ${_autoBackupCardHTML()}
 
     <hr style="border:none;border-top:1px solid #f0f0f0;margin-bottom:14px">
 
@@ -17779,53 +17795,312 @@ function exportClientsExcel() {
   closeModal();
 }
 
-function exportBackup() {
-  const data = {
-    version: 2,
-    exportedAt: new Date().toISOString(),
-    clients: G.clients,
-    periods: G.periods,
-    julgae: G.julgae,
-    settings: G.settings
-  };
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+// ══════════════════════════════════════════════════════
+// 로컬 모드 · 전체 백업/복원 · 자동백업 폴더
+//  구글(파이어베이스)이 막혀도 이 기기의 사본과 백업 파일로 계속 일할 수 있게 한다.
+// ══════════════════════════════════════════════════════
+// 앱이 저장하는 모든 항목(클라우드 저장 항목과 같다). 브라우저에는 'tm_' + 이름으로 들어간다.
+const TM_DATA_KEYS = ['clients','periods','julgae','settings','monthlyFees','invoiceData','clientNotes','taxInvoice',
+  'favorites','feeHistory','managerHistory','feeChangeHistory','clientTags','docChecklist','closureChecklist',
+  'withholding','invoiceHistory','periodNotes','julgaeLinks','feePayments','consultingFees','filterPresets',
+  'contactLogs','adHocFees','bookArrears','julgaeAdhoc','income26Unmatched','employees','payroll','payrollLog',
+  'piiLog','approvalLog','bizReports','bonuses','julgaeSelectedPeriods','julgaeSelectedYears','pinnedPeriods'];
+
+function _lsGet(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function _lsSet(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+
+// 이 기기(브라우저)에 저장된 사본 → 클라우드와 같은 모양(항목별 JSON 문자열)
+function _readLocalSnapshot() {
+  const o = {};
+  TM_DATA_KEYS.forEach(k => { const v = _lsGet('tm_' + k); if (v != null) o[k] = v; });
+  return o;
+}
+// 지금 화면의 자료 → 같은 모양. API 키는 빼고 담는다.
+function _currentSnapshot() {
+  const o = {};
+  TM_DATA_KEYS.forEach(k => {
+    let v = G[k];
+    if (v === undefined) return;
+    if (k === 'settings') v = { ...v, aiKey: undefined };
+    o[k] = JSON.stringify(v);
+  });
+  return o;
+}
+// 백업 파일 내용(v3) — 항목 이름은 G와 같게, 값은 읽기 쉬운 JSON 그대로
+function _buildBackup(snap) {
+  const out = { app: 'TaxManager', version: 3, exportedAt: new Date().toISOString() };
+  TM_DATA_KEYS.forEach(k => {
+    if (snap[k] == null) return;
+    try { out[k] = JSON.parse(snap[k]); } catch(e) { return; }
+    if (k === 'settings' && out[k] && typeof out[k] === 'object') delete out[k].aiKey;
+  });
+  out.counts = { clients: (out.clients || []).length, periods: (out.periods || []).length };
+  return out;
+}
+function _localStamp(withTime) {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const day = `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+  return withTime ? `${day}_${z(d.getHours())}${z(d.getMinutes())}` : day;
+}
+function _downloadJSON(obj, filename) {
+  const blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `taxmanager_백업_${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function exportBackup() {
+  const data = _buildBackup(_currentSnapshot());
+  _downloadJSON(data, `TaxManager_전체백업_${_localStamp(true)}.json`);
+  _lsSet('tm_lastBackupAt', String(Date.now()));
+  toast(`💾 전체 백업 파일을 내려받았습니다 — 거래처 ${data.counts.clients}곳`, 'success', 3500);
+}
+
+// 어떤 백업이든 받아서 '항목별 JSON 문자열' 모양으로 맞춘다.
+//  ① 앱 백업 v2/v3(clients 가 배열)  ② 파이어베이스 한 계정 노드(clients 가 문자열)
+//  ③ 파이어베이스 콘솔 '전체 내보내기'({ taxmanager: { 계정id: {...} } })
+function _snapshotFromAnyBackup(data) {
+  if (!data || typeof data !== 'object') throw new Error('JSON 내용이 비어 있습니다.');
+  let node = null, kind = '';
+  if (data.taxmanager && typeof data.taxmanager === 'object' && !Array.isArray(data.taxmanager)) {
+    const users = Object.values(data.taxmanager).filter(v => v && typeof v === 'object' && typeof v.clients === 'string');
+    if (!users.length) throw new Error('파이어베이스 내보내기 파일에 거래처 자료가 없습니다.');
+    users.sort((x, y) => y.clients.length - x.clients.length);   // 계정이 여럿이면 자료가 가장 많은 쪽
+    node = users[0]; kind = '파이어베이스 내보내기';
+  } else if (typeof data.clients === 'string') {
+    node = data; kind = '파이어베이스 계정 자료';
+  } else if (Array.isArray(data.clients)) {
+    node = {};
+    TM_DATA_KEYS.forEach(k => { if (data[k] !== undefined) node[k] = JSON.stringify(data[k]); });
+    kind = data.version >= 3 ? '전체 백업' : '예전 백업(거래처·신고·결재·설정만)';
+  } else {
+    throw new Error('TaxManager 백업 파일이 아닙니다.');
+  }
+  const snap = {};
+  TM_DATA_KEYS.forEach(k => { if (typeof node[k] === 'string') snap[k] = node[k]; });
+  let clients;
+  try { clients = JSON.parse(snap.clients); } catch(e) { clients = null; }
+  if (!Array.isArray(clients)) throw new Error('거래처 목록을 읽을 수 없습니다.');
+  let periods = [];
+  try { periods = JSON.parse(snap.periods || '[]'); } catch(e) {}
+  return { snap, kind, clientCount: clients.length, periodCount: Array.isArray(periods) ? periods.length : 0,
+           keyCount: Object.keys(snap).length };
 }
 
 function importBackup(input) {
   const file = input.files[0]; if (!file) return;
   const st = document.getElementById('backup-status');
-  st.textContent = '읽는 중...';
+  if (st) st.textContent = '읽는 중...';
   const reader = new FileReader();
   reader.onload = e => {
     try {
-      const data = JSON.parse(e.target.result);
-      if (!data.clients || !Array.isArray(data.clients)) throw new Error('올바른 백업 파일이 아닙니다.');
-      if (!confirm(`백업 파일에 거래처 ${data.clients.length}개, 신고기간 ${(data.periods||[]).length}개가 있습니다.\n현재 데이터를 모두 교체할까요?`)) {
-        st.textContent = '취소되었습니다.';
+      const info = _snapshotFromAnyBackup(JSON.parse(e.target.result));
+      const where = (G.user && G.cloudLoadOK)
+        ? '\n\n※ 지금 구글에 로그인돼 있어 클라우드 자료도 이 내용으로 바뀝니다.'
+        : '\n\n※ 이 기기(브라우저)에만 저장됩니다.';
+      const partial = info.keyCount < TM_DATA_KEYS.length - 3
+        ? `\n파일에 없는 항목(${TM_DATA_KEYS.length - info.keyCount}개)은 지금 자료를 그대로 둡니다.` : '';
+      if (!confirm(`[${info.kind}] 거래처 ${info.clientCount}곳, 신고기간 ${info.periodCount}개가 들어 있습니다.\n지금 자료를 이 파일 내용으로 바꿀까요?${partial}\n\n바꾸기 전에 지금 자료를 백업 파일로 먼저 내려받습니다.${where}`)) {
+        if (st) st.textContent = '취소되었습니다.';
         input.value = '';
         return;
       }
+      // 바꾸기 전 안전 사본
+      if ((G.clients || []).length) _downloadJSON(_buildBackup(_currentSnapshot()), `TaxManager_복원전자동백업_${_localStamp(true)}.json`);
+      applyCloudSnapshot({ ..._currentSnapshot(), ...info.snap });   // 파일에 없는 항목은 지금 값 유지, API 키는 이 기기 값 유지
       // 손상된 백업이 빈 탭/크래시를 유발하지 않도록 필수 필드 보정
-      G.clients  = data.clients.filter(c=>c&&typeof c==='object').map(c=>({...c, name:c.name||'', id:(c.id!=null?c.id:Date.now()+Math.floor(Math.random()*1000))}));
-      G.periods  = data.periods  || G.periods;
-      G.julgae   = data.julgae   || G.julgae;
-      G.settings = data.settings || G.settings;
-      if (typeof _resetTRRState==='function') _resetTRRState(); // 신고서 검토 stale 상태 초기화
+      G.clients = (G.clients || []).filter(c => c && typeof c === 'object')
+        .map(c => ({ ...c, name: c.name || '', id: (c.id != null ? c.id : Date.now() + Math.floor(Math.random() * 1000)) }));
+      if (!Array.isArray(G.periods) || !G.periods.length) G.periods = JSON.parse(JSON.stringify(DEFAULT_PERIODS));
+      if (typeof _resetTRRState === 'function') _resetTRRState();
+      if (G.settings?.managers) MANAGERS = ['전체', ...G.settings.managers];
       saveToLS();
-      st.innerHTML = `<span style="color:#2e7d32">✔ 복원 완료 — 거래처 ${G.clients.length}개</span>`;
+      if (G.localMode) _lsSet('tm_localEditedAt', String(Date.now()));
+      if (st) st.innerHTML = `<span style="color:#2e7d32">✔ 복원 완료 — 거래처 ${G.clients.length}곳</span>`;
       closeModal();
-      renderDashboard();
+      try { computeGrades(); } catch(_) {}
+      rerenderCurrent(); renderDashboard();
+      toast(`✔ 복원 완료 — 거래처 ${G.clients.length}곳`, 'success', 3500);
     } catch(err) {
-      st.innerHTML = `<span style="color:#e53935">오류: ${err.message}</span>`;
+      if (st) st.innerHTML = `<span style="color:#e53935">오류: ${esc(err.message)}</span>`;
     }
     input.value = '';
   };
   reader.readAsText(file);
+}
+
+// ── 로컬 모드 ───────────────────────────────────────────────
+function _localCopyInfo() {
+  let n = 0;
+  try { const c = JSON.parse(_lsGet('tm_clients') || '[]'); n = Array.isArray(c) ? c.length : 0; } catch(e) {}
+  const t = Number(_lsGet('tm_lastLocalSave') || 0);
+  return { clients: n, savedAt: t ? new Date(t) : null };
+}
+function _fmtDT(d) {
+  if (!d) return '';
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${z(d.getMonth()+1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+function _renderLoginLocalInfo() {
+  const el = document.getElementById('login-local-info'); if (!el) return;
+  const i = _localCopyInfo();
+  el.innerHTML = i.clients
+    ? `이 기기에 남은 사본: 거래처 ${i.clients}곳${i.savedAt ? ' · 마지막 저장 ' + _fmtDT(i.savedAt) : ''}`
+    : '이 기기에는 아직 사본이 없습니다 — 열고 나서 백업 파일을 불러오면 됩니다.';
+}
+async function enterLocalMode(opts = {}) {
+  G.localMode = true; G.user = null; G.cloudLoadOK = false;
+  if (opts.remember && !window.TM_LOCAL_ONLY) _lsSet('tm_startMode', 'local');
+  const ls = document.getElementById('login-screen'); if (ls) ls.style.display = 'none';
+  const ld = document.getElementById('loading'); if (ld) ld.style.display = 'block';
+  const nameEl = document.getElementById('user-name');
+  if (nameEl) { nameEl.textContent = '🔌 로컬 모드'; nameEl.title = '구글에 연결하지 않고 이 기기에만 저장합니다'; nameEl.style.display = 'inline'; nameEl.style.color = '#ffd54f'; }
+  const lo = document.getElementById('logout-btn');
+  if (lo) {
+    if (window.TM_LOCAL_ONLY) lo.style.display = 'none';
+    else { lo.textContent = '☁ 구글 로그인으로'; lo.onclick = leaveLocalMode; lo.style.display = 'inline'; }
+  }
+  await loadFromFirebase({ local: true });
+}
+function leaveLocalMode() {
+  const edited = !!_lsGet('tm_localEditedAt');
+  if (!confirm('구글 로그인 화면으로 돌아갑니다.' + (edited
+      ? '\n\n이 기기에서 구글 없이 고친 내용이 있습니다. 로그인하면 그 내용을 클라우드에 올릴지 먼저 묻습니다.' : ''))) return;
+  try { localStorage.removeItem('tm_startMode'); } catch(e) {}
+  location.reload();
+}
+function _afterLocalLoad() {
+  if (!(G.clients || []).length) {
+    setTimeout(() => {
+      toast('이 기기에 자료가 없습니다. ↓ 엑셀(데이터 관리) → 백업 복원에서 백업 파일이나 파이어베이스 JSON을 불러오세요.', 'warning', 9000);
+      try { openExcel(); } catch(e) {}
+    }, 300);
+    return;
+  }
+  const last = Number(_lsGet('tm_lastBackupAt') || 0);
+  if (!_AB.ok && Date.now() - last > 20 * 3600 * 1000) {
+    setTimeout(() => toast('💾 로컬 모드에서는 자료가 이 브라우저에만 있습니다. 오늘 백업 파일을 받아 두세요 (↓ 엑셀 → 전체 백업).', 'warning', 8000), 800);
+  }
+}
+// 구글 로그인 직후: 로컬 모드에서 고친 내용이 있으면 클라우드로 덮기 전에 묻는다.
+//  true = 로컬 내용을 적용해 클라우드에 올림, false = 클라우드 내용을 쓴다
+async function _resolveLocalEditsBeforeCloud(cloudData) {
+  const at = Number(_lsGet('tm_localEditedAt') || 0);
+  if (!at) return false;
+  const local = _readLocalSnapshot();
+  if (!local.clients) { try { localStorage.removeItem('tm_localEditedAt'); } catch(e) {} return false; }
+  // 어느 쪽을 고르든 이 기기 내용은 파일로 먼저 남긴다
+  try { _downloadJSON(_buildBackup(local), `TaxManager_로컬모드자료_${_localStamp(true)}.json`); } catch(e) {}
+  const useLocal = confirm(`클라우드에 연결되지 않은 동안(로컬 모드 포함) 이 기기에서 고친 내용이 있습니다.\n마지막 수정: ${_fmtDT(new Date(at))}\n\n[확인] 이 기기 내용을 클라우드에 올립니다 (클라우드 자료가 이 내용으로 바뀜)\n[취소] 클라우드 자료를 그대로 씁니다\n\n어느 쪽을 고르든 이 기기 내용은 방금 백업 파일로 내려받았습니다.`);
+  try { localStorage.removeItem('tm_localEditedAt'); } catch(e) {}
+  if (!useLocal) return false;
+  applyCloudSnapshot(local);
+  saveToLS();   // 클라우드 읽기에 성공한 뒤라 올라간다
+  return true;
+}
+
+// ── 자동 백업 폴더(PC 크롬·엣지) ─────────────────────────────
+//  고른 폴더에 저장할 때마다 '최신' 파일 1개와 날짜별 파일 1개를 덮어쓴다. 날짜별은 60일치만 둔다.
+var _AB = { handle: null, ok: false, timer: null, name: '' };
+function _abSupported() { return typeof window.showDirectoryPicker === 'function' && typeof indexedDB !== 'undefined'; }
+function _abDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('tm_autobackup', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('h');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function _abStore(h) {
+  const db = await _abDB();
+  await new Promise((res, rej) => { const t = db.transaction('h', 'readwrite'); h ? t.objectStore('h').put(h, 'dir') : t.objectStore('h').delete('dir'); t.oncomplete = res; t.onerror = () => rej(t.error); });
+}
+async function _abLoad() {
+  const db = await _abDB();
+  return new Promise((res, rej) => { const r = db.transaction('h').objectStore('h').get('dir'); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); });
+}
+async function _abInit() {
+  if (!_abSupported()) return;
+  try {
+    const h = await _abLoad(); if (!h) return;
+    _AB.handle = h; _AB.name = h.name || '';
+    const p = await h.queryPermission({ mode: 'readwrite' });
+    if (p === 'granted') _AB.ok = true; else _abShowResume(true);
+  } catch(e) { console.warn('자동백업 폴더 확인 실패:', e); }
+}
+function _abShowResume(on) { const b = document.getElementById('ab-resume-btn'); if (b) b.style.display = on ? 'inline' : 'none'; }
+async function chooseAutoBackupFolder() {
+  if (!_abSupported()) { toast('이 브라우저는 폴더 자동 백업을 지원하지 않습니다. PC의 크롬이나 엣지에서 쓰세요.', 'error', 5000); return; }
+  try {
+    const h = await window.showDirectoryPicker({ id: 'taxmanager-backup', mode: 'readwrite' });
+    await _abStore(h);
+    _AB.handle = h; _AB.name = h.name || ''; _AB.ok = true; _abShowResume(false);
+    await _abWrite();
+    toast(`📁 자동 백업을 켰습니다 — '${_AB.name}' 폴더에 저장할 때마다 씁니다.`, 'success', 5000);
+    try { closeModal(); openExcel(); } catch(e) {}
+  } catch(e) { if (e && e.name !== 'AbortError') toast('폴더를 쓸 수 없습니다: ' + (e.message || e), 'error', 5000); }
+}
+async function stopAutoBackup() {
+  if (!confirm('자동 백업을 끕니다. 폴더에 이미 쓴 파일은 그대로 남습니다.')) return;
+  try { await _abStore(null); } catch(e) {}
+  _AB.handle = null; _AB.ok = false; _abShowResume(false);
+  try { closeModal(); openExcel(); } catch(e) {}
+}
+async function resumeAutoBackup() {
+  if (!_AB.handle) return;
+  try {
+    const p = await _AB.handle.requestPermission({ mode: 'readwrite' });
+    if (p === 'granted') { _AB.ok = true; _abShowResume(false); await _abWrite(); toast('📁 자동 백업을 다시 켰습니다', 'success'); }
+  } catch(e) { toast('자동 백업 폴더 권한을 받지 못했습니다', 'error'); }
+}
+function _scheduleAutoBackup() {
+  if (!_AB.ok || !G._loadDone) return;
+  clearTimeout(_AB.timer);
+  _AB.timer = setTimeout(_abWrite, 4000);
+}
+async function _abWrite() {
+  if (!_AB.ok || !_AB.handle || !(G.clients || []).length) return;
+  try {
+    const txt = JSON.stringify(_buildBackup(_currentSnapshot()));
+    for (const name of ['TaxManager_자동백업_최신.json', `TaxManager_자동백업_${_localStamp(false)}.json`]) {
+      const fh = await _AB.handle.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(txt); await w.close();
+    }
+    _lsSet('tm_lastBackupAt', String(Date.now()));
+    // 60일 지난 날짜별 자동백업만 지운다(이 앱이 만든 이름만)
+    const cut = new Date(Date.now() - 60 * 86400000);
+    const cutKey = `${cut.getFullYear()}-${String(cut.getMonth()+1).padStart(2,'0')}-${String(cut.getDate()).padStart(2,'0')}`;
+    for await (const [nm] of _AB.handle.entries()) {
+      const m = /^TaxManager_자동백업_(\d{4}-\d{2}-\d{2})\.json$/.exec(nm);
+      if (m && m[1] < cutKey) { try { await _AB.handle.removeEntry(nm); } catch(e) {} }
+    }
+  } catch(e) {
+    console.error('자동 백업 실패:', e);
+    _AB.ok = false; _abShowResume(true);
+    showSaveError('자동 백업 폴더에 쓰지 못했습니다');
+  }
+}
+function _autoBackupCardHTML() {
+  const last = Number(_lsGet('tm_lastBackupAt') || 0);
+  const lastTxt = last ? `마지막 백업 ${_fmtDT(new Date(last))}` : '아직 백업한 적이 없습니다';
+  if (!_abSupported()) {
+    return `<div style="font-size:12px;color:#888;margin:-4px 0 14px">${lastTxt} · 폴더 자동 백업은 PC의 크롬·엣지에서만 됩니다.</div>`;
+  }
+  const on = !!_AB.handle;
+  return `<div class="card" style="background:#fffde7;border:1.5px solid #fff176;padding:12px 14px;margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="flex:1;min-width:180px">
+        <div class="card-title" style="margin-bottom:4px">📁 자동 백업 폴더</div>
+        <div style="font-size:12px;color:#555">${on
+          ? `<b>${esc(_AB.name)}</b> 폴더에 저장할 때마다 백업합니다${_AB.ok ? '' : ' — <b style="color:#e65100">권한이 풀려 멈춤</b>'}`
+          : 'PC 폴더를 하나 정하면 저장할 때마다 그 폴더에 백업 파일을 씁니다.'}<br><span style="color:#888">${lastTxt}</span></div>
+      </div>
+      ${on && !_AB.ok ? `<button class="btn-sm" onclick="resumeAutoBackup()">다시 켜기</button>` : ''}
+      <button class="btn-sm" onclick="chooseAutoBackupFolder()">${on ? '폴더 바꾸기' : '폴더 정하기'}</button>
+      ${on ? `<button class="btn-sm" onclick="stopAutoBackup()">끄기</button>` : ''}
+    </div>
+  </div>`;
 }
 
 function exportExcel() {
@@ -18900,7 +19175,8 @@ async function manualSave() {
     // 단일 저장 경로(saveToLS)에 위임 — payload 누락으로 클라우드 데이터가 삭제되던 문제 방지
     const ok = await saveToLS();
     if (toastEl) {
-      if (!G.user) toastEl.textContent = '✔ 로컬 저장됨 (로그인 시 클라우드 동기화)';
+      if (G.localMode) toastEl.textContent = '✔ 이 기기에 저장됨 (로컬 모드)';
+      else if (!G.user) toastEl.textContent = '✔ 로컬 저장됨 (로그인 시 클라우드 동기화)';
       else if (ok === false) toastEl.textContent = '⚠ 로컬 저장됨 (클라우드 동기화 실패)';
       else toastEl.textContent = '✔ 클라우드 저장됨';
       toastEl.style.display = 'inline';
@@ -20321,8 +20597,12 @@ function showCloudFailBanner() {
     + 'background:#fff;color:#c62828;font-weight:700;cursor:pointer;font-family:inherit">다시 시도</button></div>';
   document.body.prepend(d);
 }
-async function loadFromFirebase() {
-  try {
+async function loadFromFirebase(opts) {
+  if (opts && opts.local) {
+    // 로컬 모드: 구글(파이어베이스)을 전혀 거치지 않고 이 기기의 사본만 쓴다
+    G.cloudLoadOK = false;
+    applyCloudSnapshot(_readLocalSnapshot());
+  } else try {
     // once('value') 는 연결이 안 되면 거부되지 않고 영영 대기한다.
     //  그대로 두면 '데이터 로딩중' 화면에서 멈춘 채 끝나므로 시간을 끊는다.
     const snap = await Promise.race([
@@ -20332,7 +20612,8 @@ async function loadFromFirebase() {
     G.cloudLoadOK = true;          // 여기까지 와야 클라우드에 쓸 자격이 생긴다
     const data = snap.val();
     if (data) {
-      applyCloudSnapshot(data);
+      // 클라우드 없이 고친 내용이 이 기기에 있으면, 클라우드로 덮기 전에 먼저 묻는다
+      if (!(await _resolveLocalEditsBeforeCloud(data))) applyCloudSnapshot(data);
     } else {
       // 신규 계정: 로컬스토리지 데이터 마이그레이션 시도
       const saved = localStorage.getItem('tm_clients');
@@ -20391,50 +20672,14 @@ async function loadFromFirebase() {
     G.cloudLoadOK = false;
     window.addEventListener('DOMContentLoaded', showCloudFailBanner);
     setTimeout(showCloudFailBanner, 0);
-    const saved = localStorage.getItem('tm_clients');
-    if (saved) G.clients = JSON.parse(saved);
-    const sp = localStorage.getItem('tm_periods');
-    G.periods = sp ? JSON.parse(sp) : JSON.parse(JSON.stringify(DEFAULT_PERIODS));
-    const sj = localStorage.getItem('tm_julgae');
-    G.julgae = sj ? JSON.parse(sj) : {};
-    const ss = localStorage.getItem('tm_settings');
-    if (ss) G.settings = JSON.parse(ss);
-    const smf = localStorage.getItem('tm_monthlyFees');
-    G.monthlyFees = smf ? JSON.parse(smf) : {};
-    const sid2 = localStorage.getItem('tm_invoiceData');
-    G.invoiceData = sid2 ? JSON.parse(sid2) : {};
-    G.clientNotes = JSON.parse(localStorage.getItem('tm_clientNotes')||'{}');
-    G.taxInvoice  = JSON.parse(localStorage.getItem('tm_taxInvoice')||'{}');
-    G.favorites   = JSON.parse(localStorage.getItem('tm_favorites')||'[]');
-    G.feeHistory  = JSON.parse(localStorage.getItem('tm_feeHistory')||'{}');
-    G.managerHistory = JSON.parse(localStorage.getItem('tm_managerHistory')||'{}');
-    G.feeChangeHistory = JSON.parse(localStorage.getItem('tm_feeChangeHistory')||'{}');
-    G.clientTags = JSON.parse(localStorage.getItem('tm_clientTags')||'{}');
-    G.docChecklist = JSON.parse(localStorage.getItem('tm_docChecklist')||'{}');
-    G.closureChecklist = JSON.parse(localStorage.getItem('tm_closureChecklist')||'{}');
-    G.withholding = JSON.parse(localStorage.getItem('tm_withholding')||'{}');
-    G.invoiceHistory = JSON.parse(localStorage.getItem('tm_invoiceHistory')||'[]');
-    G.periodNotes = JSON.parse(localStorage.getItem('tm_periodNotes')||'{}');
-    G.julgaeLinks = JSON.parse(localStorage.getItem('tm_julgaeLinks')||'{}');
-    G.feePayments = JSON.parse(localStorage.getItem('tm_feePayments')||'{}');
-    G.consultingFees = JSON.parse(localStorage.getItem('tm_consultingFees')||'{}');
-    G.filterPresets = JSON.parse(localStorage.getItem('tm_filterPresets')||'[]');
-    G.contactLogs = JSON.parse(localStorage.getItem('tm_contactLogs')||'{}');
-    G.adHocFees = JSON.parse(localStorage.getItem('tm_adHocFees')||'{}');
-    G.bookArrears = JSON.parse(localStorage.getItem('tm_bookArrears')||'{}');
-    G.julgaeAdhoc = JSON.parse(localStorage.getItem('tm_julgaeAdhoc')||'{}');
-    G.income26Unmatched = JSON.parse(localStorage.getItem('tm_income26Unmatched')||'[]');
-    G.piiLog = JSON.parse(localStorage.getItem('tm_piiLog')||'[]');
-    G.approvalLog = JSON.parse(localStorage.getItem('tm_approvalLog')||'[]');
-    G.bizReports = JSON.parse(localStorage.getItem('tm_bizReports')||'{}');
-    const _sjsp = localStorage.getItem('tm_julgaeSelectedPeriods'); if(_sjsp) G.julgaeSelectedPeriods = JSON.parse(_sjsp);
-    const _sjsy = localStorage.getItem('tm_julgaeSelectedYears'); if(_sjsy) G.julgaeSelectedYears = JSON.parse(_sjsy);
-    const _pp2 = localStorage.getItem('tm_pinnedPeriods'); if(_pp2) G.pinnedPeriods = JSON.parse(_pp2);
+    applyCloudSnapshot(_readLocalSnapshot());   // 모든 항목을 한 번에(예전엔 직원·급여·상여가 빠져 빈값으로 덮였다)
   }
   // Apply dark mode if saved
   if (localStorage.getItem('tm_darkMode')) { G.darkMode=true; document.body.classList.add('dark-mode'); }
   try { const _up=JSON.parse(localStorage.getItem('tm_uiPrefs')||'{}'); if(_up.julgaeSort)G.julgaeSort=_up.julgaeSort; if(_up.julgaeSortDir)G.julgaeSortDir=_up.julgaeSortDir; } catch(e){}
+  const _skipMig = G.localMode && !(G.clients || []).length;
   try {
+    if (!_skipMig) {
     migrateJulgae();
     migrate26IncomeTax();
     enrollAllIncome26(); // V2: 개인 면세 포함
@@ -20464,6 +20709,7 @@ async function loadFromFirebase() {
       migMark('tm_contractDateFill2025V1');
     }
     migFlush(); // 이번 로드에서 승격·기록된 마이그레이션 표식을 클라우드에 반영
+    }
     computeGrades();
     if (G.settings?.managers) MANAGERS = ['전체', ...G.settings.managers];
     if (G.settings.feeApplied === undefined) G.settings.feeApplied = false;
@@ -20490,6 +20736,8 @@ async function loadFromFirebase() {
       const _pIdx = G.periods.findIndex(p => p.id === _savedPId);
       if (_pIdx >= 0) G.julgaePeriodIdx = _pIdx;
     }
+    G._loadDone = true;
+    if (G.localMode) _afterLocalLoad();
   }
 }
 
@@ -20703,7 +20951,10 @@ function renderNotesSearch(q) {
 // 배포 반영 확인용 빌드 표식. 코드를 고칠 때마다 올린다.
 const APP_BUILD = '2026-08-06 b3';
 function init() {
+  if (typeof _abInit === 'function') _abInit();
+  if (window.TM_LOCAL_ONLY || _lsGet('tm_startMode') === 'local') { enterLocalMode({}); return; }
   document.getElementById('login-screen').style.display = 'flex';
+  _renderLoginLocalInfo();
   const _bl = document.getElementById('login-build');
   if (_bl) _bl.textContent = `${APP_BUILD} · ${_preferRedirectLogin() ? 'redirect' : 'popup'}\n인증주소: ${_AUTH_HOST}`;
   if (_bl) _bl.style.whiteSpace = 'pre-line';
