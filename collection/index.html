@@ -47,7 +47,7 @@
   --fit2bg:#2f3340; --fit2line:#41485c; --fit2fg:#a6b4d0;
   --fit3bg:#3d2a24; --fit3line:#5e3f34; --fit3fg:#d9a08d;
   --pressbg:#332a1c; --pressline:#4d3f27;
-  --r:14px;
+  --r:12px;
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-t:env(safe-area-inset-top,0px);
 }
@@ -100,7 +100,7 @@ button{cursor:pointer;border:none;background:none;padding:0}
 
 #appbar{
   flex:none; z-index:40;
-  padding:calc(9px + var(--safe-t)) 12px 9px;
+  padding:calc(5px + var(--safe-t)) 12px 5px;
   background:var(--barbg); backdrop-filter:blur(12px);
   border-bottom:1px solid var(--line);
   display:flex; align-items:center; gap:8px;
@@ -111,8 +111,8 @@ button{cursor:pointer;border:none;background:none;padding:0}
   background:var(--card);color:var(--fg3);white-space:nowrap;
 }
 #cloudBadge .dot{width:6px;height:6px;border-radius:99px;background:var(--fg3);flex:none}
-#cloudBadge.bare{padding:7px;gap:0}
-#cloudBadge.bare .dot{width:9px;height:9px}
+#cloudBadge.bare{padding:6px;gap:0}
+#cloudBadge.bare .dot{width:8px;height:8px}
 #cloudBadge.ok{color:var(--green);border-color:var(--greenline)}
 #cloudBadge.ok .dot{background:var(--green)}
 #cloudBadge.busy{color:var(--amber2);border-color:var(--amber-dim)}
@@ -125,21 +125,21 @@ button{cursor:pointer;border:none;background:none;padding:0}
 #cloudBadge.offline .dot{background:var(--fg3)}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 .iconbtn{
-  width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+  width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
   background:var(--card);border:1px solid var(--line);color:var(--fg2);flex:none;
 }
 .iconbtn:active{background:var(--card2)}
-.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* 탭바가 없어졌으니 홈 인디케이터 자리는 목록이 직접 비운다 */
-.wrap{padding:14px 14px calc(10px + var(--safe-b))}
-.stats{background:linear-gradient(160deg,var(--card) 0%,var(--bg2) 100%);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.wrap{padding:10px 12px calc(10px + var(--safe-b))}
+.stats{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px 9px;margin-bottom:8px}
 .statrow{display:flex;gap:8px}
 /* flex:1 로 똑같이 나누면 "113종 · 174병" 은 자리가 남고 "₩85,644,455" 는 잘린다.
    auto 로 두면 글자 길이만큼 자리를 먼저 잡고 남는 것만 나눈다. */
 .stat{flex:1 1 auto;min-width:0}
-.stat .k{font-size:11px;color:var(--fg3);letter-spacing:.3px;margin-bottom:3px}
-.stat .v{font-size:17px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .k{font-size:10.5px;color:var(--fg3);letter-spacing:.2px;margin-bottom:0}
+.stat .v{font-size:15px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat .v.amber{color:var(--amber2)}
 .stat .v.green{color:var(--green)}
 /* 작은 글씨는 큰 글씨를 따라간다. fitStats() 가 .v 만 줄여도 같이 줄어야 한다. */
@@ -147,49 +147,49 @@ button{cursor:pointer;border:none;background:none;padding:0}
 /* 칸이 넷이 되는 때가 있다(소비 + 회수액). 그때는 이름표도 함께 줄인다. */
 .statrow.four{gap:6px}
 .statrow.four .stat .k{font-size:10px}
-.bar{height:6px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+.bar{height:4px;background:var(--bg2);border-radius:99px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber-dim),var(--amber));border-radius:99px;transition:width .3s}
-.barlabel{display:flex;justify-content:space-between;font-size:11px;color:var(--fg3);margin-top:6px}
+.barlabel{display:flex;justify-content:space-between;font-size:10.5px;color:var(--fg3);margin-top:4px}
 
-.searchrow{display:flex;gap:8px;margin-bottom:10px}
-.search{flex:1;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:15px;outline:none;min-width:0}
+.searchrow{display:flex;gap:6px;margin-bottom:8px}
+.search{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:14px;outline:none;min-width:0}
 .search::placeholder{color:var(--fg3)}
 .search:focus{border-color:var(--amber-dim)}
 select.sel{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 6px;font-size:13px;outline:none;color:var(--fg2);max-width:104px}
-.chips{display:flex;gap:7px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:7px 13px;border-radius:99px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);color:var(--fg2);white-space:nowrap}
+.chip{flex:none;padding:5px 11px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--card);border:1px solid var(--line);color:var(--fg2);white-space:nowrap}
 .chip.on{background:var(--amber);border-color:var(--amber);color:var(--onamber)}
 /* 기간은 칩 줄 맨 앞. 고른 기간이 있으면 켜진 칩처럼 눈에 띈다. */
 select.sel.period{flex:none;max-width:none;border-radius:99px;padding:6px 6px 6px 11px;font-weight:600}
 
-.grouphead{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--fg3);letter-spacing:.4px;margin:16px 2px 8px}
+.grouphead{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--fg3);letter-spacing:.4px;margin:12px 2px 6px}
 .grouphead:first-child{margin-top:2px}
 .grouphead::after{content:"";flex:1;height:1px;background:var(--line)}
 .grouphead b{color:var(--amber2);font-weight:700}
 .gh{width:100%;display:flex;align-items:center;gap:10px;text-align:left;
     background:var(--card);border:1px solid var(--line);border-radius:var(--r);
-    padding:13px 14px;margin:12px 0 7px;color:var(--fg);font-size:15px;font-weight:700}
-.gh:first-child{margin-top:2px}
+    padding:10px 12px;margin:0 0 6px;color:var(--fg);font-size:14.5px;font-weight:700}
+.gh:first-child{margin-top:0}
 .gh.on{border-color:var(--amber-dim);background:var(--card2)}
 .gh .gname{flex:1;color:var(--amber2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gh .gmeta{flex:none;font-size:12px;font-weight:600;color:var(--fg3)}
+.gh .gmeta{flex:none;font-size:11.5px;font-weight:600;color:var(--fg3)}
 /* 접어 둔 묶음에도 얼마어치인지 보인다. 위시는 아직 치른 값이 아니라 색을 달리한다. */
 .gh .gsum{color:var(--green);font-weight:700}
 .gh .gsum.est{color:var(--amber2)}
 .gh .gcar{flex:none;width:14px;text-align:center;font-size:11px;color:var(--fg3)}
-.gitems{padding-left:10px;border-left:1px solid var(--line);margin:0 0 12px 6px}
+.gitems{padding-left:8px;border-left:1px solid var(--line);margin:0 0 10px 5px}
 
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;margin-bottom:8px;display:flex;gap:11px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 11px;margin-bottom:6px;display:flex;gap:10px;align-items:center}
 .card.open{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
-.card .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left;color:inherit}
+.card .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;color:inherit}
 .card .rt{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 /* 보유 병 수는 이 줄에서 가장 먼저 찾는 값이다. 알약 모양으로 도드라지게 둔다. */
-.card .q{font-size:12px;font-weight:800;color:var(--fg2);letter-spacing:-.1px;
-         background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:2.5px 9px}
+.card .q{font-size:11px;font-weight:800;color:var(--fg2);letter-spacing:-.1px;
+         background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:1.5px 8px}
 .card.owned .q{color:var(--qty-own);background:var(--qty-ownbg);border-color:var(--greenline)}
 .card.gone .q{color:var(--fg3)}
-.card .p{font-size:12.5px;font-weight:700;color:var(--amber2)}
+.card .p{font-size:12px;font-weight:700;color:var(--amber2)}
 .card .p.paid{color:var(--green)}
 .card .car{flex:none;width:14px;text-align:center;font-size:11px;color:var(--fg3)}
 /* 목록의 사진. 자리는 사진이 있을 때만 만든다 — 빈 네모가 줄줄이 있으면 목록이 지저분하다. */
@@ -261,8 +261,8 @@ select.sel.period{flex:none;max-width:none;border-radius:99px;padding:6px 6px 6p
 #lbClose{position:absolute;top:calc(10px + var(--safe-t));right:12px;
   background:var(--lbbtn);border-color:transparent;color:var(--onlb)}
 .det{background:var(--card2);border:1px solid var(--line);border-top:0;
-     border-radius:0 0 var(--r) var(--r);margin:0 0 8px;padding:2px 12px 6px}
-.detrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+     border-radius:0 0 var(--r) var(--r);margin:0 0 6px;padding:1px 11px 4px}
+.detrow{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
 .detrow:first-child{border-top:0}
 .det .dl{flex:1;min-width:0}
 /* 같은 이름으로 묶인 것들 사이에서 이 한 병이 무엇이 다른지. 먼저 읽혀야 한다. */
@@ -274,12 +274,12 @@ select.sel.period{flex:none;max-width:none;border-radius:99px;padding:6px 6px 6p
 .det .bno{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.2px;
           padding:2px 7px;margin-right:7px;border-radius:6px;
           background:var(--amber-dim);color:var(--amber2);vertical-align:1px}
-.card .vr{display:block;font-size:11.5px;font-weight:600;color:var(--fg3);margin-top:2px}
+.card .vr{display:block;font-size:11px;font-weight:600;color:var(--fg3);margin-top:1px}
 .searchrow .lbl{flex:none;font-size:13.5px;font-weight:600;color:var(--fg2);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 10px;white-space:nowrap}
 /* 묶는 기준과 정렬은 남는 자리를 반씩 나눠 갖는다. select.sel 의 max-width 를 풀어야 늘어난다. */
 .sel.wide{flex:1 1 0;min-width:0;max-width:none}
 /* 보기 설정 단추. 바꿔 둔 것이 있으면 점이 찍힌다. */
-.nbtn.view{position:relative;width:42px;padding:0;border-radius:11px;display:grid;place-items:center}
+.nbtn.view{position:relative;width:38px;padding:0;border-radius:10px;display:grid;place-items:center}
 .nbtn.view svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .nbtn.view .vdot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--amber2)}
 .vsum{display:block;width:100%;text-align:left;margin:-4px 0 10px;padding:2px 2px;font-size:12px;color:var(--amber2);background:none;border:0}
@@ -320,17 +320,17 @@ select.sel.period{flex:none;max-width:none;border-radius:99px;padding:6px 6px 6p
 .nbtn.dir{width:44px;padding:10px 0;border-radius:11px;text-align:center;font-size:17px;font-weight:700;line-height:1;color:var(--amber2);border-color:var(--amber-dim)}
 /* 설명은 물음표 하나로. 줄에 칸이 넷이라 글자를 넣을 자리가 없다. */
 .nbtn.note{width:38px;padding:10px 0;border-radius:11px;text-align:center;font-size:14px;font-weight:700}
-.card.owned{border-color:var(--greenline);background:linear-gradient(180deg,var(--ownbg) 0%,var(--card) 60%)}
-.chk{flex:none;width:26px;height:26px;border-radius:8px;margin-top:1px;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent}
-.chk svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.card.owned{border-color:var(--greenline)}
+.chk{flex:none;width:22px;height:22px;border-radius:7px;margin-top:1px;border:1.5px solid var(--line2);display:grid;place-items:center;color:transparent}
+.chk svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .card.owned .chk{background:var(--green);border-color:var(--green);color:var(--ongreen)}
 /* 시음 줄의 자리맞춤. 누르는 것이 아니다. */
 .chk.taste{border-style:dashed;color:inherit;font-size:14px}
 .body{flex:1;min-width:0}
-.t{font-size:15px;font-weight:700;letter-spacing:-.2px;line-height:1.32;word-break:break-word}
+.t{font-size:14px;font-weight:700;letter-spacing:-.2px;line-height:1.3;word-break:break-word}
 .card.owned .t{color:var(--ownfg)}
-.s{font-size:12.5px;color:var(--fg2);margin-top:2px;word-break:break-word}
-.meta{font-size:11.5px;color:var(--fg3);margin-top:5px;word-break:break-word}
+.s{font-size:12px;color:var(--fg2);margin-top:1px;word-break:break-word}
+.meta{font-size:11px;color:var(--fg3);margin-top:3px;word-break:break-word}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .tag{font-size:10.5px;font-weight:700;padding:2.5px 7px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);color:var(--fg2);letter-spacing:.2px}
 .tag.fit-최상{background:var(--fit1bg);border-color:var(--fit1line);color:var(--fit1fg)}
@@ -358,7 +358,7 @@ select.sel.period{flex:none;max-width:none;border-radius:99px;padding:6px 6px 6p
 /* 추가 버튼은 그룹화 줄 오른쪽 끝에 둔다. 떠 있으면 목록 글자를 가린다.
    margin-left:auto 가 있어야 정말 끝에 붙는다 — 옆 선택 상자에 max-width 가 걸려
    있어서 flex:1 만으로는 줄이 다 안 채워지고 버튼이 가운데쯤에 뜬다. */
-.addbtn{flex:none;margin-left:auto;width:38px;height:38px;border-radius:11px;
+.addbtn{flex:none;margin-left:auto;width:36px;height:auto;min-height:34px;border-radius:10px;
         background:var(--amber-dim);color:var(--amber2);border:1px solid var(--line);
         display:grid;place-items:center}
 .addbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round}
@@ -367,14 +367,14 @@ select.sel.period{flex:none;max-width:none;border-radius:99px;padding:6px 6px 6p
 /* 탭은 머리글 안, 제목과 배지 사이의 남는 자리를 쓴다.
    취미가 늘어 자리가 모자라면 옆으로 밀려 스크롤된다 — 줄을 늘리지 않는다.
    머리글이 두 줄이 되면 위쪽을 아낀 뜻이 없어진다. */
-#tabbar{flex:1 1 auto;min-width:0;display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}
+#tabbar{flex:1 1 auto;min-width:0;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none}
 #tabbar::-webkit-scrollbar{display:none}
 /* 박스 없이 글자만. 고른 탭은 색과 밑줄로 알린다.
    밑줄 자리는 안 고른 탭도 투명하게 잡아 둔다 — 안 그러면 고를 때마다 줄 높이가 튄다. */
-.tab{flex:none;padding:7px 1px 6px;display:flex;align-items:baseline;gap:2px;
-     color:var(--fg3);font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;
+.tab{flex:none;padding:6px 1px 5px;display:flex;align-items:baseline;gap:2px;
+     color:var(--fg3);font-size:14px;font-weight:700;line-height:1.25;white-space:nowrap;
      border-bottom:2.5px solid transparent}
-.tab .n{font-size:12.5px;font-weight:700}
+.tab .n{font-size:11.5px;font-weight:700}
 .tab.on{color:var(--amber2);border-bottom-color:var(--amber)}
 
 #scrim{position:fixed;inset:0;z-index:60;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .22s}
