@@ -591,7 +591,7 @@ body.dark-mode #page-clients .client-table-wrap tr.client-row>td.c-biz{color:#bb
 
 <!-- 메인 -->
 <div id="main">
-  <div id="loading" style="display:none"><span class="spin">⏳</span><div style="font-weight:700;font-size:16px">거래처 데이터 로딩 중...</div><div id="loading-sub" style="font-size:13px;margin-top:6px">거래처 데이터를 불러오고 있습니다</div></div>
+  <div id="loading" style="display:none"><span class="spin">⏳</span><div style="font-weight:700;font-size:16px">거래처 데이터 로딩 중...</div><div id="loading-sub" style="font-size:13px;margin-top:6px">거래처 데이터를 불러오고 있습니다</div><button id="loading-local-btn" onclick="_skipCloudToLocal()" style="display:none;margin-top:16px;padding:10px 18px;border-radius:10px;border:1.5px solid #4f8ef7;background:transparent;color:#4f8ef7;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">기다리지 않고 이 기기 자료로 열기</button></div>
   <div id="page-dashboard" style="display:none"></div>
   <div id="page-clients" style="display:none"></div>
   <div id="page-schedule" style="display:none"></div>
@@ -1235,6 +1235,11 @@ const DEFAULT_PERIODS = PERIOD_TEMPLATES.map(t => ({
 }));
 
 function saveToLS() {
+  // 보기 전용 기기: 아무것도 저장하지 않는다(복원할 때만 예외)
+  if (G.localMode && _isViewOnly() && !G._restoring) {
+    if (G._loadDone) showSaveError('보기 전용 — 저장하지 않았습니다');
+    return false;
+  }
   try {
     _trimAllJumin();   // 주민번호 뒷자리는 어떤 경로로 들어왔든 여기서 떨어진다
     localStorage.setItem('tm_clients', JSON.stringify(G.clients));
@@ -17851,11 +17856,11 @@ function _downloadJSON(obj, filename) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-function exportBackup() {
-  const data = _buildBackup(_currentSnapshot());
-  _downloadJSON(data, `TaxManager_전체백업_${_localStamp(true)}.json`);
+async function exportBackup() {
+  const data = await _backupForExport();
+  _downloadJSON(data, `TaxManager_전체백업${data.enc ? '_암호' : ''}_${_localStamp(true)}.json`);
   _lsSet('tm_lastBackupAt', String(Date.now()));
-  toast(`💾 전체 백업 파일을 내려받았습니다 — 거래처 ${data.counts.clients}곳`, 'success', 3500);
+  toast(`💾 전체 백업 파일을 내려받았습니다${data.enc ? '(암호 걸림)' : ''} — 거래처 ${data.counts.clients}곳`, 'success', 3500);
 }
 
 // 어떤 백업이든 받아서 '항목별 JSON 문자열' 모양으로 맞춘다.
@@ -17894,21 +17899,30 @@ function importBackup(input) {
   const st = document.getElementById('backup-status');
   if (st) st.textContent = '읽는 중...';
   const reader = new FileReader();
-  reader.onload = e => {
+  reader.onload = async e => {
     try {
-      const info = _snapshotFromAnyBackup(JSON.parse(e.target.result));
+      let raw = JSON.parse(e.target.result);
+      if (raw && raw.enc) {
+        const pw = prompt('이 백업 파일에는 암호가 걸려 있습니다. 백업 암호를 넣으세요.');
+        if (pw == null) { if (st) st.textContent = '취소되었습니다.'; input.value = ''; return; }
+        if (st) st.textContent = '암호 푸는 중...';
+        raw = await _decryptBackup(raw, pw);
+      }
+      const info = _snapshotFromAnyBackup(raw);
       const where = (G.user && G.cloudLoadOK)
         ? '\n\n※ 지금 구글에 로그인돼 있어 클라우드 자료도 이 내용으로 바뀝니다.'
         : '\n\n※ 이 기기(브라우저)에만 저장됩니다.';
       const partial = info.keyCount < TM_DATA_KEYS.length - 3
         ? `\n파일에 없는 항목(${TM_DATA_KEYS.length - info.keyCount}개)은 지금 자료를 그대로 둡니다.` : '';
-      if (!confirm(`[${info.kind}] 거래처 ${info.clientCount}곳, 신고기간 ${info.periodCount}개가 들어 있습니다.\n지금 자료를 이 파일 내용으로 바꿀까요?${partial}\n\n바꾸기 전에 지금 자료를 백업 파일로 먼저 내려받습니다.${where}`)) {
+      const when = raw.exportedAt ? `\n백업한 때: ${_fmtDT(new Date(raw.exportedAt))}` : '';
+      const vo = G.localMode && _isViewOnly();
+      if (!confirm(`[${info.kind}] 거래처 ${info.clientCount}곳, 신고기간 ${info.periodCount}개가 들어 있습니다.${when}\n지금 자료를 이 파일 내용으로 바꿀까요?${partial}${vo ? '\n\n(보기 전용 기기 — 불러온 자료만 저장하고, 이후 고친 내용은 저장하지 않습니다)' : '\n\n바꾸기 전에 지금 자료를 백업 파일로 먼저 내려받습니다.'}${where}`)) {
         if (st) st.textContent = '취소되었습니다.';
         input.value = '';
         return;
       }
       // 바꾸기 전 안전 사본
-      if ((G.clients || []).length) _downloadJSON(_buildBackup(_currentSnapshot()), `TaxManager_복원전자동백업_${_localStamp(true)}.json`);
+      if ((G.clients || []).length && !vo) { const sb = await _backupForExport(); _downloadJSON(sb, `TaxManager_복원전자동백업${sb.enc ? '_암호' : ''}_${_localStamp(true)}.json`); }
       applyCloudSnapshot({ ..._currentSnapshot(), ...info.snap });   // 파일에 없는 항목은 지금 값 유지, API 키는 이 기기 값 유지
       // 손상된 백업이 빈 탭/크래시를 유발하지 않도록 필수 필드 보정
       G.clients = (G.clients || []).filter(c => c && typeof c === 'object')
@@ -17916,8 +17930,11 @@ function importBackup(input) {
       if (!Array.isArray(G.periods) || !G.periods.length) G.periods = JSON.parse(JSON.stringify(DEFAULT_PERIODS));
       if (typeof _resetTRRState === 'function') _resetTRRState();
       if (G.settings?.managers) MANAGERS = ['전체', ...G.settings.managers];
-      saveToLS();
-      if (G.localMode) _lsSet('tm_localEditedAt', String(Date.now()));
+      G._restoring = true;
+      try { saveToLS(); } finally { G._restoring = false; }
+      _lsSet('tm_dataSource', JSON.stringify({ kind: info.kind, exportedAt: raw.exportedAt || null, restoredAt: Date.now() }));
+      if (G.localMode && !vo) _lsSet('tm_localEditedAt', String(Date.now()));
+      _refreshModeBadge();
       if (st) st.innerHTML = `<span style="color:#2e7d32">✔ 복원 완료 — 거래처 ${G.clients.length}곳</span>`;
       closeModal();
       try { computeGrades(); } catch(_) {}
@@ -17964,6 +17981,11 @@ async function enterLocalMode(opts = {}) {
   }
   await loadFromFirebase({ local: true });
 }
+// 로딩 화면에서: 클라우드 응답을 기다리지 않고 이 기기 사본으로 다시 연다(아무것도 저장하지 않고 새로고침)
+function _skipCloudToLocal() {
+  _lsSet('tm_startMode', 'local');
+  location.reload();
+}
 function leaveLocalMode() {
   const edited = !!_lsGet('tm_localEditedAt');
   if (!confirm('구글 로그인 화면으로 돌아갑니다.' + (edited
@@ -17972,6 +17994,7 @@ function leaveLocalMode() {
   location.reload();
 }
 function _afterLocalLoad() {
+  _refreshModeBadge();
   if (!(G.clients || []).length) {
     setTimeout(() => {
       toast('이 기기에 자료가 없습니다. ↓ 엑셀(데이터 관리) → 백업 복원에서 백업 파일이나 파이어베이스 JSON을 불러오세요.', 'warning', 9000);
@@ -17980,7 +18003,7 @@ function _afterLocalLoad() {
     return;
   }
   const last = Number(_lsGet('tm_lastBackupAt') || 0);
-  if (!_AB.ok && Date.now() - last > 20 * 3600 * 1000) {
+  if (!_AB.ok && !_isViewOnly() && Date.now() - last > 20 * 3600 * 1000) {
     setTimeout(() => toast('💾 로컬 모드에서는 자료가 이 브라우저에만 있습니다. 오늘 백업 파일을 받아 두세요 (↓ 엑셀 → 전체 백업).', 'warning', 8000), 800);
   }
 }
@@ -18062,8 +18085,9 @@ function _scheduleAutoBackup() {
 async function _abWrite() {
   if (!_AB.ok || !_AB.handle || !(G.clients || []).length) return;
   try {
-    const txt = JSON.stringify(_buildBackup(_currentSnapshot()));
-    for (const name of ['TaxManager_자동백업_최신.json', `TaxManager_자동백업_${_localStamp(false)}.json`]) {
+    const txt = JSON.stringify(await _backupForExport());
+    const sfx = _ENC.key ? '_암호' : '';
+    for (const name of [`TaxManager_자동백업${sfx}_최신.json`, `TaxManager_자동백업${sfx}_${_localStamp(false)}.json`]) {
       const fh = await _AB.handle.getFileHandle(name, { create: true });
       const w = await fh.createWritable(); await w.write(txt); await w.close();
     }
@@ -18072,7 +18096,7 @@ async function _abWrite() {
     const cut = new Date(Date.now() - 60 * 86400000);
     const cutKey = `${cut.getFullYear()}-${String(cut.getMonth()+1).padStart(2,'0')}-${String(cut.getDate()).padStart(2,'0')}`;
     for await (const [nm] of _AB.handle.entries()) {
-      const m = /^TaxManager_자동백업_(\d{4}-\d{2}-\d{2})\.json$/.exec(nm);
+      const m = /^TaxManager_자동백업(?:_암호)?_(\d{4}-\d{2}-\d{2})\.json$/.exec(nm);
       if (m && m[1] < cutKey) { try { await _AB.handle.removeEntry(nm); } catch(e) {} }
     }
   } catch(e) {
@@ -18081,7 +18105,124 @@ async function _abWrite() {
     showSaveError('자동 백업 폴더에 쓰지 못했습니다');
   }
 }
+// ── 백업 암호(AES-GCM 256, 암호에서 PBKDF2로 열쇠를 만든다) ─────────────
+//  PC에는 '꺼낼 수 없는 열쇠'만 남기고(IndexedDB), 암호 자체는 어디에도 저장하지 않는다.
+//  드라이브 등 밖에 둔 백업 파일이 새어도 암호 없이는 못 연다. 암호를 잊으면 그 파일은 못 연다.
+var _ENC = { key: null, salt: null };
+const _ENC_ITER = 310000;
+function _b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function _unb64(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function _encSupported() { return !!(window.crypto && crypto.subtle && typeof indexedDB !== 'undefined'); }
+async function _deriveKey(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: _ENC_ITER, hash: 'SHA-256' }, base,
+    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function _idbPut(k, v) {
+  const db = await _abDB();
+  await new Promise((res, rej) => { const t = db.transaction('h', 'readwrite'); v == null ? t.objectStore('h').delete(k) : t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); });
+}
+async function _idbGet(k) {
+  const db = await _abDB();
+  return new Promise((res, rej) => { const r = db.transaction('h').objectStore('h').get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); });
+}
+async function _encInit() {
+  if (!_encSupported()) return;
+  try { const e = await _idbGet('enc'); if (e && e.key && e.salt) { _ENC.key = e.key; _ENC.salt = e.salt; } } catch(e) {}
+}
+async function _encryptBackup(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, _ENC.key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { app: 'TaxManager', version: 3, enc: 'AES-GCM-256', kdf: 'PBKDF2-SHA256', iter: _ENC_ITER,
+           salt: _b64(_ENC.salt), iv: _b64(iv), data: _b64(new Uint8Array(ct)),
+           exportedAt: obj.exportedAt, counts: obj.counts, note: '암호가 걸린 TaxManager 백업입니다. TaxManager의 백업 복원에서 암호를 넣어 엽니다.' };
+}
+async function _decryptBackup(wrap, pw) {
+  const key = await _deriveKey(pw, _unb64(wrap.salt));
+  let pt;
+  try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(wrap.iv) }, key, _unb64(wrap.data)); }
+  catch(e) { throw new Error('암호가 맞지 않거나 파일이 손상됐습니다.'); }
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function setBackupPassword() {
+  if (!_encSupported()) { toast('이 브라우저에서는 백업 암호를 쓸 수 없습니다', 'error'); return; }
+  const p1 = prompt('백업 파일에 걸 암호를 정하세요 (8자 이상).\n\n이 암호를 잊으면 암호가 걸린 백업은 아무도 열 수 없습니다. 종이에 적어 사무실 금고 등에 따로 보관하세요.');
+  if (p1 == null) return;
+  if (p1.length < 8) { toast('암호는 8자 이상이어야 합니다', 'error'); return; }
+  const p2 = prompt('같은 암호를 한 번 더 넣으세요.');
+  if (p2 !== p1) { toast('두 번 넣은 암호가 다릅니다', 'error'); return; }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await _deriveKey(p1, salt);
+  await _idbPut('enc', { key, salt });
+  _ENC.key = key; _ENC.salt = salt;
+  toast('🔒 백업 암호를 켰습니다 — 이제부터 백업 파일은 암호가 걸려 저장됩니다', 'success', 5000);
+  if (_AB.ok) _abWrite();
+  try { closeModal(); openExcel(); } catch(e) {}
+}
+async function clearBackupPassword() {
+  if (!confirm('백업 암호를 끕니다. 이후 백업 파일은 암호 없이 저장됩니다.\n드라이브 등 밖에 두는 백업이라면 끄지 않기를 권합니다.')) return;
+  try { await _idbPut('enc', null); } catch(e) {}
+  _ENC.key = null; _ENC.salt = null;
+  try { closeModal(); openExcel(); } catch(e) {}
+}
+// 밖으로 나가는 백업(내려받기·자동 백업 폴더)을 만든다. 암호가 켜져 있으면 암호를 건다.
+async function _backupForExport() {
+  const plain = _buildBackup(_currentSnapshot());
+  return _ENC.key ? await _encryptBackup(plain) : plain;
+}
+
+// ── 보기 전용(휴대폰 등) ───────────────────────────────────────
+//  켜 두면 이 기기에서는 무엇을 고쳐도 저장하지 않는다. PC 원본과 섞일 일이 없다.
+function _isViewOnly() { return _lsGet('tm_viewOnly') === '1'; }
+function toggleViewOnly(on) {
+  if (on) _lsSet('tm_viewOnly', '1'); else { try { localStorage.removeItem('tm_viewOnly'); } catch(e) {} }
+  _refreshModeBadge();
+  toast(on ? '👁 보기 전용을 켰습니다 — 이 기기에서는 고쳐도 저장하지 않습니다' : '보기 전용을 껐습니다', 'info', 4000);
+}
+function _dataSourceText() {
+  try {
+    const d = JSON.parse(_lsGet('tm_dataSource') || 'null');
+    if (!d) return '';
+    if (d.exportedAt) return _fmtDT(new Date(d.exportedAt)) + ' 백업 자료';
+    return (d.kind || '불러온 자료') + ' (' + _fmtDT(new Date(d.restoredAt)) + ' 불러옴)';
+  } catch(e) { return ''; }
+}
+function _refreshModeBadge() {
+  const el = document.getElementById('user-name'); if (!el || !G.localMode) return;
+  const src = _dataSourceText();
+  el.textContent = (_isViewOnly() ? '👁 보기 전용' : '🔌 로컬 모드') + (src ? ' · ' + src : '');
+  el.title = _isViewOnly() ? '이 기기에서는 고쳐도 저장하지 않습니다' : '구글에 연결하지 않고 이 기기에만 저장합니다';
+  el.style.maxWidth = '320px';
+  let bar = document.getElementById('viewonly-bar');
+  if (_isViewOnly()) {
+    if (!bar && document.body) {
+      bar = document.createElement('div'); bar.id = 'viewonly-bar';
+      bar.style.cssText = 'position:sticky;top:0;z-index:9997;background:#37474f;color:#fff;padding:6px 12px;font-size:12px;text-align:center';
+      document.body.prepend(bar);
+    }
+    if (bar) bar.textContent = '👁 보기 전용 — 이 기기에서 고친 내용은 저장되지 않습니다' + (src ? ' · 기준: ' + src : '');
+  } else if (bar) bar.remove();
+}
+
 function _autoBackupCardHTML() {
+  return _optionsCardHTML() + _folderCardHTML();
+}
+function _optionsCardHTML() {
+  let h = '';
+  if (_encSupported()) {
+    h += `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#555;margin:-4px 0 10px">
+      <span style="flex:1;min-width:180px">🔒 <b>백업 암호</b> — ${_ENC.key ? '켜짐. 내려받는 백업과 자동 백업 파일에 암호가 걸립니다.' : '꺼짐. 드라이브처럼 밖에 두는 백업이면 켜 두세요.'}</span>
+      <button class="btn-sm" onclick="setBackupPassword()">${_ENC.key ? '암호 바꾸기' : '암호 정하기'}</button>
+      ${_ENC.key ? '<button class="btn-sm" onclick="clearBackupPassword()">끄기</button>' : ''}</div>`;
+  }
+  if (G.localMode && !window.TM_LOCAL_ONLY) {
+    h += `<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#555;margin:0 0 12px;cursor:pointer">
+      <input type="checkbox" ${_isViewOnly() ? 'checked' : ''} onchange="toggleViewOnly(this.checked)">
+      👁 <b>이 기기는 보기 전용</b> — 휴대폰처럼 보기만 할 기기에서 켜 두면, 고쳐도 저장하지 않습니다.</label>`;
+  }
+  return h;
+}
+function _folderCardHTML() {
   const last = Number(_lsGet('tm_lastBackupAt') || 0);
   const lastTxt = last ? `마지막 백업 ${_fmtDT(new Date(last))}` : '아직 백업한 적이 없습니다';
   if (!_abSupported()) {
@@ -19175,7 +19316,8 @@ async function manualSave() {
     // 단일 저장 경로(saveToLS)에 위임 — payload 누락으로 클라우드 데이터가 삭제되던 문제 방지
     const ok = await saveToLS();
     if (toastEl) {
-      if (G.localMode) toastEl.textContent = '✔ 이 기기에 저장됨 (로컬 모드)';
+      if (G.localMode && _isViewOnly()) toastEl.textContent = '👁 보기 전용 — 저장하지 않음';
+      else if (G.localMode) toastEl.textContent = '✔ 이 기기에 저장됨 (로컬 모드)';
       else if (!G.user) toastEl.textContent = '✔ 로컬 저장됨 (로그인 시 클라우드 동기화)';
       else if (ok === false) toastEl.textContent = '⚠ 로컬 저장됨 (클라우드 동기화 실패)';
       else toastEl.textContent = '✔ 클라우드 저장됨';
@@ -20952,6 +21094,7 @@ function renderNotesSearch(q) {
 const APP_BUILD = '2026-08-06 b3';
 function init() {
   if (typeof _abInit === 'function') _abInit();
+  if (typeof _encInit === 'function') _encInit();
   if (window.TM_LOCAL_ONLY || _lsGet('tm_startMode') === 'local') { enterLocalMode({}); return; }
   document.getElementById('login-screen').style.display = 'flex';
   _renderLoginLocalInfo();
@@ -20978,6 +21121,8 @@ function init() {
       G.user = user;
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('loading').style.display = 'block';
+      // 클라우드가 정지·차단되면 응답 없이 오래 기다린다 → 몇 초 뒤 '기다리지 않고 열기'를 보여 준다
+      setTimeout(() => { if (!G._loadDone) { const b = document.getElementById('loading-local-btn'); if (b) b.style.display = 'inline-block'; } }, 4000);
       const nameEl = document.getElementById('user-name');
       const logoutBtn = document.getElementById('logout-btn');
       nameEl.textContent = user.displayName || user.email;
