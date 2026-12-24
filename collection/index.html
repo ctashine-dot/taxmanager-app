@@ -822,15 +822,16 @@ var WHISKY = [
 /* ---------- 상태 ---------- */
 var S = null;
 var CFG = { config:{
-  // ▼ 복원 프로젝트(taxmanager-6ed88-restore) 연결 설정 — TaxManager 에 넣은 것과 같은 값 네 칸을 붙여넣습니다.
+  // ▼ 수집노트 전용 프로젝트(hobby-collection-98655) — 2026-12-24 TaxManager 프로젝트에서 떼어 냄.
+  //   거래처 자료와 섞이지 않도록 TaxManager 와는 프로젝트부터 따로 쓴다.
   //   이 앱은 GitHub Pages 에서 열리므로 인증 주소는 복원 프로젝트의 기본 주소를 쓴다(로그인은 팝업 방식).
-  apiKey: "AIzaSyBwQBpysy8icqMZpKDSijWqW3AjYBO9oAc",
-  authDomain: "taxmanager-6ed88-restore.firebaseapp.com",
-  databaseURL: "https://taxmanager-6ed88-restore-default-rtdb.firebaseio.com",
-  projectId: "taxmanager-6ed88-restore",
-  storageBucket: "taxmanager-6ed88-restore.firebasestorage.app",
-  messagingSenderId: "301090618231",
-  appId: "1:301090618231:web:cb889a656304d935fa3f72"
+  apiKey: "AIzaSyD7_nigPaOKkSKlWQLfDy5yJMEPCL_G6z4",
+  authDomain: "hobby-collection-98655.firebaseapp.com",
+  databaseURL: "https://hobby-collection-98655-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "hobby-collection-98655",
+  storageBucket: "hobby-collection-98655.firebasestorage.app",
+  messagingSenderId: "901283801198",
+  appId: "1:901283801198:web:779320ab6ec28f61b71e7f"
 }, root:"hobby/collection", auth:"google" };
 var UI = { cat:"lp", filter:"owned", sort:"name", desc:false, q:"", period:"", open:{}, openItem:{}, groupBy:null };
 var FB = { app:null, db:null, ref:null, infoRef:null, ready:false, online:false, applying:false, lastSig:null };
@@ -940,6 +941,11 @@ function load(){
   sortCats();
   try{
     var c = JSON.parse(localStorage.getItem(CKEY) || "null");
+    // 기기에 직접 저장해 둔 옛 TaxManager 프로젝트 설정은 버리고 새 전용 프로젝트를 쓴다
+    if(c && c.config && /^taxmanager-6ed88/.test(String(c.config.projectId || ""))){
+      try{ localStorage.removeItem(CKEY); }catch(e){}
+      c = null;
+    }
     if(c && c.config){
       // 익명 인증만 있던 시절의 설정을 이어받는다
       if(!c.auth) c.auth = c.anon ? "anon" : "none";
@@ -3160,7 +3166,7 @@ function sheetCloud(){
   var cfgText = CFG.config ? JSON.stringify(CFG.config, null, 2) : "";
   var h = headHTML("클라우드 연결") + '<div class="sheetbody">';
 
-  h += '<div class="note">거래처관리 프로그램과 <b>같은 Firebase 프로젝트</b>를 쓰되, 데이터 경로만 <code>hobby/…</code> 로 분리합니다. 고객 정보 경로와는 섞이지 않습니다.</div>';
+  h += '<div class="note">수집노트 <b>전용 Firebase 프로젝트</b>에 저장합니다. 거래처관리 프로그램(TaxManager)과는 프로젝트가 따로입니다.</div>';
 
   h += '<div class="note">설정은 이미 심어져 있습니다. 아래는 손수 바꿔야 할 때만 쓰세요.</div>';
 
